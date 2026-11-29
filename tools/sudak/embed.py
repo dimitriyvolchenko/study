@@ -34,10 +34,10 @@ def embed_sudak(html):
     html = html.replace("if(it.div||!it.c||it.guide||!(PACKS[it.c]||[]).length)return;",
                         "if(it.div||!it.c||((it.guide||!(PACKS[it.c]||[]).length)&&!studyExpertReading(sec.id,it)))return;")
     # Upgrade existing single-file releases before refreshing the embedded Sudak sources.
-    for old_build in ("v016-flat-2026-11-17", "v017-sudak-2026-11-23", "v018-sudak-2026-11-23"):
-        html = html.replace(old_build, "v019-sudak-2026-11-27")
-    for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026", "Study v018 · Sudak · 23.11.2026"):
-        html = html.replace(old_label, "Study v019 · Sudak · 27.11.2026")
+    for old_build in ("v016-flat-2026-11-17", "v017-sudak-2026-11-23", "v018-sudak-2026-11-23", "v019-sudak-2026-11-27"):
+        html = html.replace(old_build, "v020-sudak-pip-2026-11-29")
+    for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026", "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026"):
+        html = html.replace(old_label, "Study v020 · Sudak PiP · 29.11.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)
@@ -56,5 +56,13 @@ def embed_sudak(html):
         raise ValueError("Unsafe closing tag in a Sudak source file")
     html = embed_block(html, '<style id="sudak-styles">\n' + css + '\n</style>',
                        "<!-- SUDAK STYLES START -->", "<!-- SUDAK STYLES END -->", "</head>")
-    return embed_block(html, js, "/* SUDAK SCRIPTS START */", "/* SUDAK SCRIPTS END */",
+    html = embed_block(html, js, "/* SUDAK SCRIPTS START */", "/* SUDAK SCRIPTS END */",
+                       "/* ---------- старт ---------- */")
+    pip_css = (SOURCE / "sudak-pip.css").read_text(encoding="utf-8").rstrip()
+    pip_js = (SOURCE / "sudak-pip.js").read_text(encoding="utf-8").rstrip()
+    if "</style" in pip_css.lower() or "</script" in pip_js.lower():
+        raise ValueError("Unsafe closing tag in a PiP source file")
+    html = embed_block(html, '<style id="sudak-pip-styles">\n' + pip_css + '\n</style>',
+                       "<!-- SUDAK PIP START -->", "<!-- SUDAK PIP END -->", "</head>")
+    return embed_block(html, pip_js, "/* SUDAK PIP START */", "/* SUDAK PIP END */",
                        "/* ---------- старт ---------- */")

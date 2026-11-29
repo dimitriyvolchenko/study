@@ -1,24 +1,17 @@
-STUDY v019 · 27 NOVEMBER 2026
+STUDY v020 · SUDAK PiP · 29 NOVEMBER 2026
 
-The flat ZIP contains 45 files. FILES_SHA256.json covers its other 44 members.
-Both original expertology imports are included. No profile progress is packaged.
-The reproducible single-file shell embeds all 11 packages in the flat catalog.
-The service worker checks the matching HTML build before replacing the offline shell.
+Verified the E26.1 word list against the reference image IMG_6323.png.
+At 430 x 932 CSS pixels the guide surrounds the video, and the study card
+begins at y=339. Both outlines repeat the five targets in source order.
 
-Sudak: select/remove a book chapter or a case in Rocket, open its source, and
-read its terms. POOHBK01 contributes three terms and the final glossary six.
-The four memory stages were switched in ordinary and glass views; other buttons
-turn gray, their positions stay fixed and the two-second clear gesture works.
+Exercised normal entry via the Sudak card, next and previous groups, short
+expertology packs, reading-only cards, etymology expansion, alignment settings,
+focus restoration and return to the same subdivision. Checked portrait,
+landscape and compact viewports. Verified browser rendering and an offline
+relaunch in a mobile viewport. Native YouTube PiP comparison used the reference
+image positioned over the browser capture.
 
-Crossword: new grids fit within 13 columns. Checked empty, single, mixed and
-630-entry lists, active cell input, paste, deletion, crossing direction and old
-v018 archive replay. A saved grid keeps its original coordinates.
-
-Sony Walkman Yellow and Sports: checked both sets of body and clock slots across
-619 five-word packs. Four-block PNGs are 1290 x 2796 with clear space for the
-standard iPhone clock. Wallpaper and widget display on a physical device may
-depend on the iPhone's layout.
-
-Widgets: checked both iScreen PNG sizes. Exercised Scriptable import and rotation
-with API test doubles, including invalid and empty lists, six widget sizes and
-the link back to Sudak. Native iOS installation was not tested.
+Ran the repository single-file build and compared the output byte for byte.
+All 11 course packages are embedded in the flat release. The archive has
+45 files. FILES_SHA256.json records the digests of the other 44 files.
+Checked service worker installation and offline recovery with the v020 shell.

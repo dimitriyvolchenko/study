@@ -1,4 +1,4 @@
-STUDY v019 · SUDAK · 27 NOVEMBER 2026
+STUDY v020 · SUDAK PiP · 29 NOVEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -6,6 +6,11 @@ https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existi
 and progress keys. Open the updated app online once before using it without a connection.
 
 SUDAK
+Open a YouTube video in picture-in-picture and return to Study. In Sudak,
+tap PiP on a subdivision to place its five words beneath the floating video.
+The same words run around both frames. Use the arrows for a longer list.
+The sliders icon adjusts the outline if you have moved or resized the video.
+Tap the cross inside the study card to return to the same place in Sudak.
 Tap white 初, yellow 固, red 習 or green 憶 to change a Word Pack’s stage in place.
 When a stage is selected, the other four controls turn gray.
 Hold the × for two seconds to clear the mark. Releasing early cancels the reset.
