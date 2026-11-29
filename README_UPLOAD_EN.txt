@@ -1,4 +1,4 @@
-STUDY v021 · SUDAK PiP · 29 NOVEMBER 2026
+STUDY v022 · SUDAK PiP · 29 NOVEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -8,8 +8,10 @@ and progress keys. Open the updated app online once before using it without a co
 SUDAK
 Open a YouTube video in picture-in-picture and return to Study. In Sudak,
 tap PiP on a subdivision to place its five words beneath the floating video.
-Each frame measures the current words to fit larger lettering along its full
+Each frame measures the current words to fit the lettering along its full
 outline. Selecting a new group or resizing the frame recalculates the repeats.
+The frame lettering is half its size in v021. Tap 화면 잠금 to lock the
+Study view. Hold the same button continuously for three seconds to unlock it.
 Use the arrows for a longer list.
 The sliders icon adjusts the outline if you have moved or resized the video.
 Tap the cross inside the study card to return to the same place in Sudak.

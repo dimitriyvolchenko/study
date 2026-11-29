@@ -16,7 +16,7 @@ function createPipWordFrame(id) {
   rule.setAttribute('stroke-width', '.75');
   rule.setAttribute('stroke-opacity', '.65');
   const type = make('g');
-  const fontSize = 21.75;
+  const fontSize = 10.875;
   const fontFamily = 'system-ui, -apple-system, sans-serif';
   type.setAttribute('class', 'sp-ring-type');
   type.setAttribute('font-family', fontFamily);
@@ -372,6 +372,104 @@ function togglePipSettings(show) {
   focusPip(show ? pip.sliders.size : pip.align);
 }
 
+function bindPipFreeze(a) {
+  const button = pipButton('freeze', 'Заблокировать экран Study', false, 'sp-freeze');
+  const caption = document.createElement('span');
+  caption.lang = 'ko';
+  caption.textContent = '화면 잠금';
+  button.replaceChildren(caption);
+  button.setAttribute('aria-pressed', 'false');
+  const capture = {capture: true, passive: false};
+  const events = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture',
+    'touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'wheel',
+    'click', 'dblclick', 'contextmenu', 'selectstart', 'dragstart', 'keydown', 'keyup', 'focusin'];
+  let hold = null, timer = 0, suppressRelease = false;
+  let listTop = 0, readingTop = 0;
+
+  function cancelHold() {
+    clearTimeout(timer);
+    timer = 0;
+    hold = null;
+    button.classList.remove('sp-unlocking');
+  }
+  function setFrozen(frozen) {
+    cancelHold();
+    if (frozen) {
+      listTop = a.list.scrollTop;
+      readingTop = a.reading.scrollTop;
+      if (!a.settings.hidden) togglePipSettings(false);
+    }
+    a.frozen = frozen;
+    a.dialog.classList.toggle('sp-frozen', frozen);
+    button.setAttribute('aria-pressed', String(frozen));
+    caption.textContent = frozen ? '3초 눌러 해제' : '화면 잠금';
+    button.title = frozen ? 'Удерживайте три секунды, чтобы разблокировать экран' : 'Заблокировать экран Study';
+    button.setAttribute('aria-label', button.title);
+    focusPip(button);
+    if (!frozen && a.refreshAfterUnlock) syncPipCard();
+  }
+  function beginHold(input) {
+    if (document.hidden) return;
+    hold = input;
+    button.classList.add('sp-unlocking');
+    timer = setTimeout(() => {
+      if (!document.hidden && document.activeElement === button) {
+        // The release of this same key/finger can synthesize a click after unlock.
+        suppressRelease = true;
+        setFrozen(false);
+      } else cancelHold();
+    }, 3000);
+  }
+  function guard(e) {
+    const onButton = e.target instanceof Node && button.contains(e.target);
+    if (suppressRelease && (e.type === 'pointerdown' || (e.type === 'keydown' && !e.repeat))) {
+      suppressRelease = false;
+    }
+    if (!a.frozen) {
+      if (!suppressRelease || !onButton || !['click','keydown','keyup'].includes(e.type)) return;
+    } else if (e.type === 'pointerdown') {
+      if (hold || e.isPrimary === false) cancelHold();
+      else if (onButton && e.button === 0) {
+        try { button.setPointerCapture(e.pointerId); } catch (_) {}
+        beginHold({pointer: e.pointerId, x: e.clientX, y: e.clientY});
+      }
+    } else if (hold && e.type === 'pointermove' && hold.pointer === e.pointerId) {
+      const r = button.getBoundingClientRect();
+      if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14 ||
+          e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) cancelHold();
+    } else if (e.type === 'pointerup' || e.type === 'pointercancel' || e.type === 'lostpointercapture') {
+      if (hold && hold.pointer === e.pointerId) cancelHold();
+    } else if (e.type === 'keydown') {
+      if (!e.repeat) {
+        if (!hold && onButton && (e.key === ' ' || e.key === 'Enter')) beginHold({key: e.key});
+        else cancelHold();
+      }
+    } else if (e.type === 'keyup' && hold && hold.key === e.key) cancelHold();
+    else if (e.touches && e.touches.length > 1) cancelHold();
+    else if (e.type === 'focusin' && !onButton) { cancelHold(); focusPip(button); }
+    if (e.cancelable) e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  function restoreScroll(e) {
+    if (a.frozen) e.target.scrollTop = e.target === a.list ? listTop : readingTop;
+  }
+  button.onclick = () => setFrozen(true);
+  // The freeze belongs to this top-layer dialog. The native video has its own controls.
+  for (const name of events) window.addEventListener(name, guard, capture);
+  for (const name of ['blur','pagehide','resize']) window.addEventListener(name, cancelHold);
+  document.addEventListener('visibilitychange', cancelHold);
+  button.addEventListener('blur', cancelHold);
+  a.list.addEventListener('scroll', restoreScroll);
+  a.reading.addEventListener('scroll', restoreScroll);
+  a.unbindFreeze = () => {
+    cancelHold();
+    for (const name of events) window.removeEventListener(name, guard, capture);
+    for (const name of ['blur','pagehide','resize']) window.removeEventListener(name, cancelHold);
+    document.removeEventListener('visibilitychange', cancelHold);
+  };
+  return button;
+}
+
 function openPip(card, code, button) {
   if (pip) closePip(false);
   const dialog = document.createElement('dialog');
@@ -400,7 +498,7 @@ function openPip(card, code, button) {
   a.align.onclick = () => togglePipSettings(a.settings.hidden);
   const close = pipButton('close','Вернуться в Судак', true, 'sp-tool');
   close.onclick = () => closePip(true);
-  find('.sp-heading').append(a.align, close);
+  find('.sp-heading').append(bindPipFreeze(a), a.align, close);
   a.prev = pipButton('previous','Предыдущие пять слов',true);
   a.next = pipButton('next','Следующие пять слов',true);
   a.prev.onclick = () => { if (a.page > 0) { a.page--; renderPipPage(); } };
@@ -423,6 +521,7 @@ function openPip(card, code, button) {
   else { dialog.setAttribute('role','dialog'); dialog.setAttribute('open',''); }
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
+    if (a.frozen) return;
     if (!a.settings.hidden) togglePipSettings(false); else closePip(true);
   });
   dialog.addEventListener('keydown', event => {
@@ -447,6 +546,7 @@ function closePip(restore) {
   const a = pip;
   if (!a) return;
   pip = null;
+  a.unbindFreeze();
   if (a.tick) cancelAnimationFrame(a.tick);
   if (a.observer) a.observer.disconnect();
   window.removeEventListener('resize', schedulePipLayout);
@@ -467,16 +567,24 @@ renderAllN = function () {
   drawBeforePip();
   const cards = Array.from(document.querySelectorAll('#allBox #sudakSortList > .v9-sort-card'));
   cards.forEach(pipControls);
-  if (pip) {
-    const card = cards.find(el => (el.dataset.apcode || el.dataset.v9Code) === pip.code);
-    if (!card || CURP !== pip.profile || location.hash !== '#/all') { closePip(false); return; }
-    const entries = v10Entries(pip.code).filter(e => e.target && e.target.trim());
-    pip.entries = entries;
-    pip.page = Math.min(pip.page, Math.max(0, Math.ceil(entries.length / 5) - 1));
-    pip.button = card.querySelector('.s20-pip-launch');
-    if (pip.button) pip.button.setAttribute('aria-expanded','true');
-    renderPipPage();
-  }
+  if (pip) syncPipCard(cards);
 };
+function syncPipCard(cards = Array.from(document.querySelectorAll('#allBox #sudakSortList > .v9-sort-card'))) {
+  const a = pip;
+  if (CURP !== a.profile || location.hash !== '#/all') { closePip(false); return; }
+  const card = cards.find(el => (el.dataset.apcode || el.dataset.v9Code) === a.code);
+  if (card) {
+    const launch = card.querySelector('.s20-pip-launch');
+    if (launch) { a.button = launch; launch.setAttribute('aria-expanded','true'); }
+  }
+  if (a.frozen) { a.refreshAfterUnlock = true; return; }
+  a.refreshAfterUnlock = false;
+  if (!card) { closePip(false); return; }
+  const entries = v10Entries(a.code).filter(e => e.target && e.target.trim());
+  if (entries.length === a.entries.length && entries.every((entry, i) => entry === a.entries[i])) return;
+  a.entries = entries;
+  a.page = Math.min(a.page, Math.max(0, Math.ceil(entries.length / 5) - 1));
+  renderPipPage();
+}
 window.addEventListener('hashchange', () => { if (pip && location.hash !== '#/all') closePip(false); });
 })();
