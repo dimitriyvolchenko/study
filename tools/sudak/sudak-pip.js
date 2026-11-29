@@ -1,9 +1,7 @@
 (function () {
 'use strict';
 function createPipWordFrame(id) {
-  const namespace = 'http://www.w3.org/2000/svg';
-  const linkNamespace = 'http://www.w3.org/1999/xlink';
-  const make = (name) => document.createElementNS(namespace, name);
+  const make = name => document.createElementNS('http://www.w3.org/2000/svg', name);
   const svg = make('svg');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
@@ -11,68 +9,139 @@ function createPipWordFrame(id) {
   const defs = make('defs');
   const baseline = make('path');
   baseline.id = id + '-baseline';
-  defs.appendChild(baseline);
+  defs.append(baseline);
   const rule = make('rect');
   rule.setAttribute('fill', 'none');
   rule.setAttribute('stroke', '#dbdbdb');
   rule.setAttribute('stroke-width', '.75');
   rule.setAttribute('stroke-opacity', '.65');
-  const text = make('text');
-  text.setAttribute('fill', '#fff');
-  text.setAttribute('font-family', 'system-ui, sans-serif');
-  text.setAttribute('font-weight', '500');
-  text.setAttribute('font-size', '7.25');
-  const track = make('textPath');
-  const ref = '#' + baseline.id;
-  track.setAttribute('href', ref);
-  track.setAttributeNS(linkNamespace, 'xlink:href', ref);
-  track.setAttribute('startOffset', '1');
-  text.appendChild(track);
-  svg.append(defs, rule, text);
-  const measure = document.createElement('canvas').getContext('2d');
-  if (measure) measure.font = '500 7.25px system-ui, sans-serif';
-  let lastCycle = '';
-  let cycleWidth = 0;
+  const type = make('g');
+  const fontSize = 21.75;
+  const fontFamily = 'system-ui, -apple-system, sans-serif';
+  type.setAttribute('class', 'sp-ring-type');
+  type.setAttribute('font-family', fontFamily);
+  type.setAttribute('font-size', fontSize);
+  type.setAttribute('font-weight', '500');
+  type.setAttribute('text-anchor', 'middle');
+  type.setAttribute('fill', '#fff');
+  svg.append(defs, rule, type);
 
-  function update(width, height, words, radius) {
+  const segmenter = typeof Intl.Segmenter === 'function' && new Intl.Segmenter(undefined, {granularity: 'grapheme'});
+  const context = document.createElement('canvas').getContext('2d');
+  const widths = new Map();
+  let lastLayout;
+  function measureCycle(cycle) {
+    const glyphs = segmenter ? Array.from(segmenter.segment(cycle), s => s.segment)
+      : cycle.match(/\P{M}\p{M}*|\p{M}+/gu) || [];
+    // The SVG ruler also works when a privacy setting disables the canvas.
+    const ruler = make('text');
+    ruler.style.whiteSpace = 'pre';
+    ruler.setAttribute('visibility', 'hidden');
+    type.append(ruler);
+    if (context) context.font = '500 ' + fontSize + 'px ' + fontFamily;
+    const advances = glyphs.map(glyph => {
+      if (!widths.has(glyph)) {
+        if (context) widths.set(glyph, context.measureText(glyph).width);
+        else { ruler.textContent = glyph; widths.set(glyph, ruler.getComputedTextLength()); }
+      }
+      return widths.get(glyph);
+    });
+    ruler.remove();
+    const ink = context && context.measureText(cycle);
+    return {
+      glyphs, advances, width: advances.reduce((a, b) => a + b, 0),
+      ascent: Math.max(fontSize * .76, ink && ink.actualBoundingBoxAscent || 0),
+      descent: Math.max(fontSize * .22, ink && ink.actualBoundingBoxDescent || 0)
+    };
+  }
+  let previousCycle, metrics;
+  function update(width, height, words, radius, casing) {
     if (!(width > 0 && height > 0)) return;
+    const cycle = words.map(word => word.trim()).filter(Boolean).join(' · ');
+    const bands = casing || {left: 26, right: 26, top: 26, bottom: 26};
+    const {left, right, top, bottom} = bands;
+    const keepout = bands.topKeepout;
+    const key = JSON.stringify([width, height, cycle, radius, left, right, top, bottom, bands.videoRadius, keepout]);
+    if (key === lastLayout) return;
+    lastLayout = key;
     svg.setAttribute('width', width);
     svg.setAttribute('height', height);
     svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-    // Clockwise text rises toward the outer edge. Leave room for its ascenders.
-    const inset = Math.min(6.7, width / 4, height / 4);
-    const right = width - inset;
-    const bottom = height - inset;
-    const r = Math.max(.1, Math.min(radius - inset, (right - inset) / 2, (bottom - inset) / 2));
-    const arc = ' A ' + r + ' ' + r + ' 0 0 1 ';
-    baseline.setAttribute('d',
-      'M ' + (inset + r) + ' ' + inset + ' H ' + (right - r) + arc + right + ' ' + (inset + r) +
-      ' V ' + (bottom - r) + arc + (right - r) + ' ' + bottom +
-      ' H ' + (inset + r) + arc + inset + ' ' + (bottom - r) +
-      ' V ' + (inset + r) + arc + (inset + r) + ' ' + inset + ' Z');
-    const inner = inset + 1.4;
-    rule.setAttribute('x', inner);
-    rule.setAttribute('y', inner);
-    rule.setAttribute('width', Math.max(0, width - 2 * inner));
-    rule.setAttribute('height', Math.max(0, height - 2 * inner));
-    rule.setAttribute('rx', Math.max(0, r - 1.4));
-
-    const terms = words.map((word) => word.trim()).filter(Boolean);
-    if (!terms.length) { track.textContent = ''; return; }
-    const separator = '\u00a0·\u00a0';
-    const cycle = terms.join(separator) + separator;
-    if (cycle !== lastCycle) {
-      lastCycle = cycle;
-      cycleWidth = measure ? measure.measureText(cycle).width : cycle.length * 3.9;
+    if (cycle !== previousCycle) {
+      previousCycle = cycle;
+      metrics = measureCycle(cycle ? cycle + ' · ' : '');
     }
-    const perimeter = 2 * (right - inset + bottom - inset) + (2 * Math.PI - 8) * r;
-    const available = Math.max(1, perimeter - 2);
-    const repeats = Math.max(1, Math.round(available / Math.max(1, cycleWidth)));
-    // Fit whole cycles, including the terminal separator, around the seam.
-    text.setAttribute('font-size', Math.min(7.5, 7.25 * available / (repeats * Math.max(1, cycleWidth))));
-    text.setAttribute('textLength', available);
-    text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-    track.textContent = cycle.repeat(repeats);
+    const insideWidth = Math.max(0, width - left - right);
+    const insideHeight = Math.max(0, height - top - bottom);
+    const innerRadius = Math.max(0, Math.min(bands.videoRadius ?? radius - top, insideWidth / 2, insideHeight / 2));
+    rule.setAttribute('x', left);
+    rule.setAttribute('y', top);
+    rule.setAttribute('width', insideWidth);
+    rule.setAttribute('height', insideHeight);
+    rule.setAttribute('rx', innerRadius);
+    type.replaceChildren();
+    if (!metrics.width || !insideWidth || !insideHeight) return;
+
+    // Place the baseline so ascenders and descenders fit between the screen and the video.
+    // A wide video leaves very little room on the vertical sides of the iPhone.
+    const inkHeight = metrics.ascent + metrics.descent;
+    const scaleAcross = band => Math.min(1, Math.max(.01, band - 2) / inkHeight);
+    const outset = band => (band - inkHeight * scaleAcross(band)) / 2 + metrics.descent * scaleAcross(band);
+    const lx = left, rx = width - right, ty = top, by = height - bottom;
+    const x0 = lx - outset(left), x1 = rx + outset(right), y1 = by + outset(bottom);
+    const r = innerRadius;
+    const topStart = lx + r, topEnd = rx - r;
+    // Follow the visible strip between the native status indicator and the video.
+    // Smooth shoulders keep the text level on either side and under the island.
+    function topBandAt(x) {
+      if (!keepout) return top;
+      const distance = Math.max(0, keepout.left - x - 4, x - keepout.right - 4);
+      const t = Math.min(1, distance / 26);
+      const tight = Math.min(top, keepout.band);
+      return tight + (top - tight) * t * t * (3 - 2 * t);
+    }
+    const startLift = outset(topBandAt(topStart)), endLift = outset(topBandAt(topEnd));
+    let topEdge = 'M ' + topStart + ' ' + (ty - startLift);
+    if (keepout) {
+      // Include the curved shoulders in the measured length of the actual guide.
+      for (let x = topStart + 3; x < topEnd; x += 3) topEdge += ' L ' + x + ' ' + (ty - outset(topBandAt(x)));
+      topEdge += ' L ' + topEnd + ' ' + (ty - endLift);
+    } else topEdge += ' H ' + topEnd;
+    const arc = (radX, radY, x, y) => ' A ' + radX + ' ' + radY + ' 0 0 1 ' + x + ' ' + y;
+    baseline.setAttribute('d',
+      topEdge + arc(r + outset(right), r + endLift, x1, ty + r) +
+      ' V ' + (by - r) + arc(r + outset(right), r + outset(bottom), rx - r, y1) +
+      ' H ' + (lx + r) + arc(r + outset(left), r + outset(bottom), x0, by - r) +
+      ' V ' + (ty + r) + arc(r + outset(left), r + startLift, topStart, ty - startLift) + ' Z');
+    const length = baseline.getTotalLength();
+    if (!(length > 0)) return;
+    const repeats = Math.max(1, Math.round(length / metrics.width));
+    const along = length / (repeats * metrics.width);
+    const across = {left: scaleAcross(left), right: scaleAcross(right), bottom: scaleAcross(bottom)};
+    const letters = document.createDocumentFragment();
+    let cursor = 0;
+    // Explicit positions avoid Safari's differing textLength behaviour on a closed textPath.
+    // Every advance, including spaces and the final separator, shares the same fitted scale.
+    for (let repeat = 0; repeat < repeats; repeat++) {
+      metrics.glyphs.forEach((glyph, i) => {
+        const advance = metrics.advances[i] * along;
+        const middle = cursor + advance / 2;
+        cursor += advance;
+        if (!glyph.trim()) return;
+        const p = baseline.getPointAtLength(middle);
+        const after = baseline.getPointAtLength((middle + .2) % length);
+        const dx = after.x - p.x, dy = after.y - p.y;
+        const norm = Math.hypot(dx, dy) || 1;
+        const tx = dx / norm, ty = dy / norm;
+        const verticalBandScale = tx > 0 ? scaleAcross(topBandAt(p.x)) : across.bottom;
+        const radial = ty * ty * (ty > 0 ? across.right : across.left) + tx * tx * verticalBandScale;
+        const letter = make('text');
+        letter.textContent = glyph;
+        letter.setAttribute('transform', 'matrix(' + [tx * along, ty * along, -ty * radial, tx * radial, p.x, p.y].join(' ') + ')');
+        letters.append(letter);
+      });
+    }
+    type.append(letters);
   }
   return {svg, update};
 }
@@ -198,13 +267,16 @@ function layoutPip() {
   }
   // IMG_6323, 944 × 2048. Native frame [26,127 .. 923,632], lower card starts at [38,745].
   // A system PiP belongs to the video app. Both rings are drawn locally, behind it.
-  const band = Math.min(9, available * 20 / 944);
+  // Keep existing saved video positions. The lettering can extend into any space
+  // available outside the floating window, independently on each edge.
+  const positionInset = Math.min(9, available * 20 / 944);
+  const band = 26;
   const maxVideoWidth = Math.min(available * 897 / 944, 650, h * .38 * 897 / 505);
   const videoWidth = maxVideoWidth * (a.geometry ? a.geometry.size : 1);
   const videoHeight = videoWidth * 505 / 897;
-  const gap = Math.min(available * 113 / 944, h * .065, 54);
-  const leftMin = safeLeft + band, leftMax = Math.max(leftMin, w - safeRight - band - videoWidth);
-  const topMin = band + 1;
+  const gap = Math.max(band + 8, Math.min(available * 113 / 944, h * .065, 54));
+  const leftMin = safeLeft + positionInset, leftMax = Math.max(leftMin, w - safeRight - positionInset - videoWidth);
+  const topMin = positionInset + 1;
   const topMax = Math.max(topMin, h - safeBottom - 8 - Math.min(165, h * .39) - gap - videoHeight);
   const defaultLeft = safeLeft + (available - videoWidth) * 26 / 47;
   const defaultTop = clampPip(safeTop > 0 ? safeTop - 1 : Math.min(58, available * 127 / 944, h * .063), topMin, topMax);
@@ -212,14 +284,35 @@ function layoutPip() {
   const videoY = a.geometry ? topMin + a.geometry.y * (topMax - topMin) : defaultTop;
   a.current = a.geometry || {x: (videoX - leftMin) / (leftMax - leftMin || 1), y: (videoY - topMin) / (topMax - topMin || 1), size: 1};
   Object.entries(a.current).forEach(([k,v]) => { a.sliders[k].value = String(Math.round(v * 1000)); });
-  const frameWidth = videoWidth + band * 2, frameHeight = videoHeight + band * 2;
-  a.video.style.left = (videoX - band) + 'px';
-  a.video.style.top = (videoY - band) + 'px';
+  const casing = {
+    left: Math.min(band, videoX - safeLeft),
+    right: Math.min(band, w - safeRight - videoX - videoWidth),
+    top: Math.min(band, videoY),
+    bottom: band,
+    videoRadius: Math.min(33, videoWidth * .073)
+  };
+  // In a full-screen iPhone viewport, the clock and the expanded Dynamic Island
+  // can occupy the strip above the video (IMG_6324). Use that strip's visible
+  // height. The restriction disappears as soon as the video is moved down.
+  if (safeTop >= 50 && w <= 500 && h > w) {
+    casing.top = Math.min(casing.top, Math.max(3, videoY - (safeTop - 21)));
+    const islandBand = Math.max(3, videoY - (safeTop - 7));
+    if (islandBand < casing.top) {
+      const frameX = videoX - casing.left;
+      const middle = w / 2 - frameX;
+      const halfWidth = Math.min(100, available * .224);
+      casing.topKeepout = {left: middle - halfWidth, right: middle + halfWidth, band: islandBand};
+    }
+  }
+  const frameWidth = videoWidth + casing.left + casing.right;
+  const frameHeight = videoHeight + casing.top + casing.bottom;
+  a.video.style.left = (videoX - casing.left) + 'px';
+  a.video.style.top = (videoY - casing.top) + 'px';
   a.video.style.width = frameWidth + 'px';
   a.video.style.height = frameHeight + 'px';
-  a.topFrame.update(frameWidth, frameHeight, a.words, Math.min(33, videoWidth * .073) + band);
+  a.topFrame.update(frameWidth, frameHeight, a.words, casing.videoRadius + band, casing);
 
-  const studyWidth = Math.min(available * 868 / 944, 610);
+  const studyWidth = Math.min(available - 8, Math.min(available * 868 / 944, 610) + 2 * (band - positionInset));
   const studyLeft = safeLeft + (available - studyWidth) / 2;
   const studyTop = videoY + videoHeight + gap;
   a.panel.style.left = studyLeft + 'px';
@@ -227,8 +320,8 @@ function layoutPip() {
   a.panel.style.width = studyWidth + 'px';
   a.panel.style.maxHeight = Math.max(1, h - safeBottom - 8 - studyTop) + 'px';
   const cardHeight = a.panel.getBoundingClientRect().height;
-  a.cardFrame.update(studyWidth, cardHeight, a.words, 23);
-  const lineTop = videoY + videoHeight + band;
+  a.cardFrame.update(studyWidth, cardHeight, a.words, 43);
+  const lineTop = videoY + videoHeight + casing.bottom;
   a.line.style.left = clampPip(videoX + videoWidth / 2, studyLeft + 23, studyLeft + studyWidth - 23) + 'px';
   a.line.style.top = lineTop + 'px';
   a.line.style.height = Math.max(0, studyTop - lineTop) + 'px';

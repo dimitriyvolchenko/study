@@ -1,17 +1,9 @@
-STUDY v020 · SUDAK PiP · 29 NOVEMBER 2026
+STUDY v021 · SUDAK PiP · 29 NOVEMBER 2026
 
-Verified the E26.1 word list against the reference image IMG_6323.png.
-At 430 x 932 CSS pixels the guide surrounds the video, and the study card
-begins at y=339. Both outlines repeat the five targets in source order.
+The release manifest lists the SHA-256 digest of each of the 44 app, course
+and supporting files in the 45-file flat archive. The HTML and service worker
+identify this release as v021-sudak-pip-2026-11-29. The worker uses a new
+offline cache for this revision.
 
-Exercised normal entry via the Sudak card, next and previous groups, short
-expertology packs, reading-only cards, etymology expansion, alignment settings,
-focus restoration and return to the same subdivision. Checked portrait,
-landscape and compact viewports. Verified browser rendering and an offline
-relaunch in a mobile viewport. Native YouTube PiP comparison used the reference
-image positioned over the browser capture.
-
-Ran the repository single-file build and compared the output byte for byte.
-All 11 course packages are embedded in the flat release. The archive has
-45 files. FILES_SHA256.json records the digests of the other 44 files.
-Checked service worker installation and offline recovery with the v020 shell.
+The PiP lettering is sized separately for the floating-video outline and
+the study-card outline. The current subdivision supplies the words.
