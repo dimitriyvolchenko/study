@@ -160,7 +160,7 @@ function studyExpertReading(sectionId, item) {
     }
     return {
       href: (isStory ? '#/n/' : '#/l/') + encodeURIComponent(code),
-      label: isBook ? 'Открыть главу' : isStory ? 'Открыть задание' : 'Открыть урок',
+      label: isBook ? 'Open chapter' : isStory ? 'Open assignment' : 'Open lesson',
       excerpt: excerpt || ''
     };
   }

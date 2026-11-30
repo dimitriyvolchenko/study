@@ -1,4 +1,4 @@
-STUDY v023 · SUDAK · 30 NOVEMBER 2026
+STUDY v024 · SUDAK · 30 NOVEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -15,17 +15,20 @@ Hold the same button continuously for three seconds to unlock it.
 Use the arrows for a longer list.
 The sliders icon adjusts the outline if you have moved or resized the video.
 Tap the cross inside the study card to return to the same place in Sudak.
-The bottom of each Sudak card has two hold controls. Hold the study control
-for five seconds to open the corresponding lesson. Hold the monochrome control
-for three seconds to mark that card as learned. Repeat to restore its colors.
+Hold Open chapter, Open lesson or Open assignment for five seconds to open the source.
+Hold Learned for three seconds to mark a card as learned. Repeat to restore its colors.
+Hold Arrange for three seconds, then tap a position to move that card in Sudak.
 Tap white 初, yellow 固, red 習 or green 憶 to change a Word Pack’s stage in place.
 When a stage is selected, the other four controls turn gray.
 Hold the × for two seconds to clear the mark. Releasing early cancels the reset.
 Tap 璃 to open a pack on a black glass screen. Tap it again to return to Sudak.
 Hold 십자말풀이 for two seconds to open the crossword for the current Sudak list.
-The crossword sits below a stationary frame for YouTube PiP. Its keyboard stays
-visible as you scroll and move between clues. Hold the keyboard control on the
-video frame for two seconds to hide or show it.
+The crossword sits below a stationary frame for YouTube PiP. The frame holds
+the crossword controls. Hold Refresh for three seconds to add words from the
+current cards and keep matching answers. Hold Erase for five seconds to clear
+answers and start the same puzzle again. Hold iPhone keyboard for two seconds
+and release to type with the system keyboard. The built-in keyboard has its
+own two-second visibility control.
 Select a cell or clue and type the answer in its original language. Tap a crossing
 again to change direction. Words in a multiword grid connect through crossings.
 A correct answer advances to the next clue.

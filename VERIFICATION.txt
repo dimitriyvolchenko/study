@@ -1,6 +1,6 @@
-STUDY v023 · SUDAK · 30 NOVEMBER 2026
+STUDY v024 · SUDAK · 30 NOVEMBER 2026
 
 The release manifest lists the SHA-256 digest of each of the 44 app, course
 and supporting files in the 45-file flat archive. The HTML and service worker
-identify this release as v023-sudak-2026-11-30. The worker uses a new offline
+identify this release as v024-sudak-2026-11-30. The worker uses a new offline
 cache for this revision. Profile progress is stored separately.

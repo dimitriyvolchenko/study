@@ -34,19 +34,22 @@ def embed_wallpaper(html):
 def embed_sudak(html):
     html = embed_wallpaper(html)
     html = embed_answers(html)
+    # Direct position selection uses the same commit and inactive-card ordering as drag and arrows.
+    html = html.replace("window.StudyBoxOrder={saved:saved,ordered:ordered};",
+                        "window.StudyBoxOrder={saved:saved,ordered:ordered,move:move};")
     html = html.replace("if(it.div||!it.c||it.guide||!(PACKS[it.c]||[]).length)return;",
                         "if(it.div||!it.c||((it.guide||!(PACKS[it.c]||[]).length)&&!studyExpertReading(sec.id,it)))return;")
     # Upgrade existing single-file releases before refreshing the embedded Sudak sources.
     for old_build in ("v016-flat-2026-11-17", "v017-sudak-2026-11-23",
                       "v018-sudak-2026-11-23", "v019-sudak-2026-11-27",
                       "v020-sudak-pip-2026-11-29", "v021-sudak-pip-2026-11-29",
-                      "v022-sudak-pip-2026-11-29"):
-        html = html.replace(old_build, "v023-sudak-2026-11-30")
+                      "v022-sudak-pip-2026-11-29", "v023-sudak-2026-11-30"):
+        html = html.replace(old_build, "v024-sudak-2026-11-30")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
-                      "Study v022 · Sudak PiP · 29.11.2026"):
-        html = html.replace(old_label, "Study v023 · Sudak · 30.11.2026")
+                      "Study v022 · Sudak PiP · 29.11.2026", "Study v023 · Sudak · 30.11.2026"):
+        html = html.replace(old_label, "Study v024 · Sudak · 30.11.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

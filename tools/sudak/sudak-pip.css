@@ -20,6 +20,48 @@ html.sp-open, html.sp-open body { overflow: hidden !important; overscroll-behavi
 #sudak-pip svg { display: block; }
 .sp-video, .sp-study, .sp-connector { position: absolute; }
 .sp-video { pointer-events: none; }
+/* These controls sit in the area covered by a separate, native PiP window. */
+.sp-card-controls { position:absolute; z-index:2; }
+.sudak-video-controls > div {
+  position:absolute; top:7%; right:7%; bottom:7%; left:7%; pointer-events:auto; display:grid;
+  grid-template-columns:repeat(2,minmax(0,134px)); grid-auto-rows:minmax(36px,44px);
+  gap:4px; place-content:center; box-sizing:border-box;
+}
+.sp-card-controls .s23-card-actions > :last-child:nth-child(odd),
+.sdx-film-controls > button:only-child {
+  grid-column:1/-1; justify-self:center; width:calc(50% - 2px);
+}
+.sdx-dialog .sudak-video-controls button,
+#sudak-pip .sudak-video-controls button {
+  position:relative; box-sizing:border-box; min-width:0; min-height:0; margin:0; padding:2px 4px;
+  border:1px solid #626262; border-radius:9px; background:#161616; color:#eee;
+  font:600 12px/1.18 var(--sys,system-ui,sans-serif); text-align:center; overflow:hidden;
+  cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+.sdx-dialog .sudak-video-controls button[aria-pressed="true"],
+#sudak-pip .sudak-video-controls button[aria-pressed="true"] { border-color:#f4f4f4; }
+.sp-card-controls [data-sudak-learned]::before { content:'○ '; }
+.sp-card-controls [data-sudak-learned][aria-pressed="true"]::before { content:'✓ '; }
+.sudak-video-controls .sg-holding::after,
+.sudak-video-controls .sdx-holding::after {
+  content:''; position:absolute; bottom:0; right:0; left:0; height:3px; background:currentColor;
+  transform-origin:left; animation:s23-hold-progress var(--sdx-hold-time,var(--s23-hold-time,2s)) linear both;
+}
+/* At the smallest calibrated video sizes the buttons scroll within the frame. */
+.sudak-video-controls[data-narrow="true"] > div {
+  display:flex; align-items:center; justify-content:flex-start;
+  overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity;
+  overscroll-behavior:contain; scrollbar-width:thin;
+}
+.sdx-dialog .sudak-video-controls[data-narrow="true"] button,
+#sudak-pip .sudak-video-controls[data-narrow="true"] button {
+  flex:0 0 auto; width:min(110px,100%); height:min(44px,100%); font-size:11px;
+  scroll-snap-align:start; touch-action:pan-x;
+}
+@media (prefers-reduced-motion:reduce) {
+  .sudak-video-controls .sg-holding::after,
+  .sudak-video-controls .sdx-holding::after { animation:none; }
+}
 .sp-connector { width: 1px; background: #f2f2f2; opacity: .8; pointer-events: none; }
 .sp-video > svg, .sp-study > svg { position: absolute; top: 0; left: 0; z-index: 1; }
 .sp-study {

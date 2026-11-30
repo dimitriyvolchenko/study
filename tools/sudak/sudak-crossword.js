@@ -178,17 +178,39 @@
     saveProgress();
   }
   function loadCurrent(force) {
-    const currentProfile = readKey(), entries = canonicalEntries(), id = 'connected-' + signature(entries);
-    if (!force && game && !game.archived && game.id === id && profile === currentProfile) return;
+    const currentProfile = readKey(), entries = canonicalEntries(), sig = signature(entries), id = 'complete-' + sig;
+    if (view === 'puzzle' && game && !game.archived && game.id === id && profile === currentProfile) {
+      if (force) showMessage('Кроссворд уже соответствует карточкам Судака.', 'ok');
+      return;
+    }
     profile = currentProfile;
-    const grid = engine().build(entries, id);
+    const layoutKey = profile + '.live-layout', previous = readLocal(layoutKey);
+    const grid = engine().buildAll(entries, 'connected-' + sig, previous && previous.layout);
+    if (!previous || previous.signature !== sig) writeLocal(layoutKey, {signature:sig, layout:engine().layoutFor(grid)});
     setGame(grid, id, false);
     renderPuzzle();
+  }
+  function refreshFromCards() {
+    const previous = game;
+    loadCurrent(true);
+    if (game !== previous && refs.status) {
+      const before = new Set(previous.grid.entries.map(entry => entry.id));
+      const added = game.grid.entries.filter(entry => !before.has(entry.id)).length;
+      showMessage(added ? 'Добавлено слов: ' + added + '.' : 'Кроссворд обновлён.', 'ok');
+    }
+  }
+  function erasePuzzle() {
+    const archived = game.progress.archived;
+    game.progress = {...emptyProgress(), signature:game.id, archived};
+    selected = game.grid.entries[0];
+    saveProgress();
+    renderPuzzle();
+    showMessage('Все слова снова закрыты.', 'ok');
   }
   function clearView(next) {
     ++sessionId;
     if(refs.boardObserver) refs.boardObserver.disconnect();
-    if (refs.cancelKeyHold) refs.cancelKeyHold();
+    if (refs.cancelHolds) refs.cancelHolds.forEach(stop => stop());
     view = next;
     dialog.replaceChildren();
     dialog.dataset.view = next;
@@ -277,16 +299,22 @@
     }
   }
 
-  function makeBoard() {
+  function buildSheet(entry) {
+    const sheet = entry.sheet || 0;
+    const size = game.grid.sheets ? game.grid.sheets[sheet] : game.grid;
+    refs.sheet = sheet;
+    refs.painted = false;
+    if (refs.boardObserver) refs.boardObserver.disconnect();
     boardCells = new Map();
     const scroll = element('div', 'sdx-grid-scroll');
     scroll.tabIndex = 0;
     scroll.setAttribute('role','region');
     scroll.setAttribute('aria-label','Сетка кроссворда. Для выбора слова нажмите на клетку или используйте список подсказок.');
     const board = element('div', 'sdx-grid');
-    board.style.setProperty('--sdx-cols', String(game.grid.width));
-    board.style.setProperty('--sdx-rows', String(game.grid.height));
+    board.style.setProperty('--sdx-cols', String(size.width));
+    board.style.setProperty('--sdx-rows', String(size.height));
     for (const entry of game.grid.entries) {
+      if ((entry.sheet || 0) !== sheet) continue;
       entry.letters.forEach((_, offset) => {
         const [x,y] = locationOf(entry, offset), key = x + ',' + y;
         if (!boardCells.has(key)) boardCells.set(key, {x, y, refs: [], number: null});
@@ -329,13 +357,16 @@
       if (!scroll.isConnected) return;
       const styles = getComputedStyle(scroll);
       const width = scroll.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
-      const cellSize = Math.max(14, Math.min(16, (width - 2) / Math.max(1, game.grid.width)));
+      const cellSize = Math.max(14, Math.min(16, (width - 2) / Math.max(1, size.width)));
       board.style.setProperty('--sdx-cell', cellSize + 'px');
     };
     refs.fitBoard=resize;
     if(window.ResizeObserver){ refs.boardObserver=new ResizeObserver(resize);refs.boardObserver.observe(scroll); }
     requestAnimationFrame(resize);
 
+    return scroll;
+  }
+  function makeBoard() {
     const pane = element('div', 'sdx-board-pane');
     refs.wordList = element('nav', 'sdx-word-list');
     refs.wordList.id = 'sdx-word-list';
@@ -365,7 +396,7 @@
       if (event.key === 'End') target = options[options.length - 1];
       if (target) { event.preventDefault(); target.focus(); }
     });
-    pane.append(scroll,refs.wordList);
+    pane.append(buildSheet(selected),refs.wordList);
     return pane;
   }
   function setWordListOpen(open, returnFocus = false) {
@@ -578,11 +609,17 @@
     if(!entry)return;
     const previous = selected;
     selected=entry;
+    if ((entry.sheet || 0) !== refs.sheet) {
+      const old = refs.scroll;
+      old.replaceWith(buildSheet(entry));
+    }
+    if (refs.nativeMode) refs.input.readOnly = solved(entry);
     const first=nextWritable(0,1,true);
     cursor=Number.isInteger(opts.offset)?opts.offset:first>=0?first:0;
     refs.input.setAttribute('aria-disabled', String(solved(entry)));
     refs.input.lang=languageNames[entry.lang]?entry.lang:'';
     refs.submit.disabled=solved(entry);
+    refs.nativeButton.disabled = finished();
     if (!refs.wordList.hidden) setWordListOpen(false, refs.wordList.contains(document.activeElement));
     if (previous) refs.wordOptions.get(String(previous.id)).removeAttribute('aria-current');
     refs.wordOptions.get(String(entry.id)).setAttribute('aria-current', 'true');
@@ -624,6 +661,7 @@
     activate(next||selected,{center:true,focus:!!next && document.activeElement===refs.input});
     if(next)showMessage('Верно. Следующее слово.','ok');
     else{
+      if (refs.nativeMode) setNativeKeyboard(false);
       refs.input.blur();
       if(!game.archived&&!game.progress.archived)archiveCurrent();
       else showMessage('Все слова разгаданы.','ok');
@@ -639,8 +677,51 @@
     refs.input.focus({preventScroll:true});showInput();
   }
   function bindTyping(input) {
-    // A readonly readout stops iOS summoning a second keyboard on taps and focus changes.
-    // Hardware keys, paste and the in-app keyboard all use the same cell-editing operations.
+    // The on-screen iPhone keyboard can send beforeinput without a keydown.
+    // Leave IME composition in the field until the user commits their text.
+    let composing = false, compositionRange, pendingEdit;
+    function applyNative(type, data, range) {
+      const [start, end] = range;
+      if (type.startsWith('delete')) eraseLetters(start, end, !type.includes('Forward'));
+      else if (type === 'insertLineBreak' || type === 'insertParagraph') submit({preventDefault() {}});
+      else if (data) writeLetters(data, start, end, true);
+      showInput();
+    }
+    input.addEventListener('compositionstart', () => {
+      if (!refs.nativeMode) return;
+      composing = true;
+      compositionRange = selectionOffsets();
+    });
+    input.addEventListener('compositionend', event => {
+      if (!composing) return;
+      composing = false;
+      pendingEdit = null;
+      applyNative('insertText', event.data, compositionRange);
+    });
+    input.addEventListener('beforeinput', event => {
+      if (!refs.nativeMode || composing || event.isComposing) return;
+      const type = event.inputType || 'insertText';
+      if (type === 'insertFromComposition') { if (event.cancelable) event.preventDefault(); return; }
+      const range = selectionOffsets();
+      if (event.cancelable && (type.startsWith('delete') || event.data != null || /LineBreak|Paragraph/.test(type))) {
+        event.preventDefault();
+        applyNative(type, event.data, range);
+      } else {
+        pendingEdit = {range, value:input.value, start:input.selectionStart, end:input.selectionEnd};
+      }
+    });
+    input.addEventListener('input', event => {
+      if (!refs.nativeMode || composing || event.isComposing) return;
+      const edit = pendingEdit;
+      pendingEdit = null;
+      const type = event.inputType || 'insertText';
+      if (type === 'insertFromComposition') { showInput(); return; }
+      let data = event.data;
+      if (edit && data == null && type.startsWith('insert')) {
+        data = input.value.slice(edit.start, input.value.length - (edit.value.length - edit.end));
+      }
+      applyNative(type, data, edit ? edit.range : [cursor, cursor + 1]);
+    });
     input.addEventListener('paste',event=>{
       if(!event.clipboardData || solved(selected))return;
       event.preventDefault();
@@ -708,30 +789,75 @@
     editor.append(bar,refs.clueDetails,form,refs.status);
     return editor;
   }
-  function makeFilmStage(hasKeys) {
-    refs.stage = element('div', 'sdx-film-stage');
-    refs.film = element('div', 'sdx-film');
-    refs.film.setAttribute('aria-hidden', 'true');
-    refs.stage.append(refs.film);
+  function setNativeKeyboard(enabled) {
+    const input = refs.input;
+    if (!input) return;
+    if (enabled && solved(selected)) {
+      const unanswered = game.grid.entries.find(entry => !solved(entry));
+      if (!unanswered) return;
+      activate(unanswered, {center:true});
+    }
+    // An already-focused readonly field must be refocused as an editable field
+    // in the trusted release handler for Safari to summon its software keyboard.
+    input.blur();
+    refs.nativeMode = enabled;
+    input.readOnly = !enabled;
+    input.inputMode = enabled ? 'text' : 'none';
+    refs.nativeButton.setAttribute('aria-pressed', String(enabled));
+    syncKeyboardVisibility(enabled || readLocal(profile + '.keyboard-hidden') === true);
+    if (enabled) { input.focus({preventScroll:true}); showInput(); }
+  }
+
+  function makeFilmControls(hasKeys) {
+    const controls = element('div', 'sdx-film-controls');
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Кроссворд');
+    refs.cancelHolds = [];
+    function add(label, key, seconds, action, onRelease = false) {
+      const control = element('button', 'sdx-film-action', label ? label + ' · ' + seconds + ' s' : '');
+      control.type = 'button';
+      control.setAttribute('data-sdx-' + key, '');
+      control.setAttribute('aria-label', label + '. Удерживайте ' + seconds + ' с');
+      control.title = label + ' · ' + seconds + ' s';
+      control.style.setProperty('--sdx-hold-time', seconds + 's');
+      refs.cancelHolds.push(bindHold(control, seconds * 1000, action, {onRelease}));
+      controls.append(control);
+      return control;
+    }
+    add('Refresh', 'refresh', 3, refreshFromCards);
     if (hasKeys) {
-      refs.toggle = element('button', 'sdx-key-toggle');
-      refs.toggle.type = 'button';
-      refs.toggle.setAttribute('aria-controls', 'sdx-keyboard');
-      refs.cancelKeyHold = bindTwoSecondHold(refs.toggle, () => {
+      add('Erase', 'erase', 5, erasePuzzle);
+      refs.nativeButton = add('iPhone keyboard', 'native-keyboard', 2, () => {
+        setNativeKeyboard(!refs.nativeMode);
+      }, true);
+      refs.nativeButton.setAttribute('aria-pressed', 'false');
+      refs.toggle = add('', 'app-keyboard', 2, () => {
         const hidden = !refs.keyboard.hidden;
+        if (refs.nativeMode) setNativeKeyboard(false);
         writeLocal(profile + '.keyboard-hidden', hidden);
         syncKeyboardVisibility(hidden);
       });
-      refs.stage.append(refs.toggle);
+      refs.toggle.classList.add('sdx-key-toggle');
+      refs.toggle.setAttribute('aria-controls', 'sdx-keyboard');
     }
+    return controls;
+  }
+  function makeFilmStage(hasKeys) {
+    refs.stage = element('div', 'sdx-film-stage');
+    refs.film = element('div', 'sdx-film sudak-video-controls');
+    refs.stage.append(refs.film);
+    if (view === 'puzzle') refs.film.append(makeFilmControls(hasKeys));
+    else refs.film.setAttribute('aria-hidden', 'true');
     dialog.append(refs.stage);
     fitViewport();
   }
   function syncKeyboardVisibility(hidden) {
     refs.keyboard.hidden = hidden;
-    refs.toggle.textContent = (hidden ? 'Показать' : 'Скрыть') + ' клавиатуру · 2 с';
+    refs.toggle.textContent = (hidden ? 'Show' : 'Hide') + ' Study keyboard · 2 s';
+    refs.toggle.title = refs.toggle.textContent;
     refs.toggle.setAttribute('aria-expanded', String(!hidden));
-    refs.toggle.setAttribute('aria-label', (hidden ? 'Показать' : 'Скрыть') + ' клавиатуру. Удерживайте две секунды.');
+    refs.toggle.setAttribute('aria-label', (hidden ? 'Show' : 'Hide') + ' Study keyboard. Hold for 2 seconds.');
+    fitViewport();
   }
   function renderPuzzle() {
     clearView('puzzle');
@@ -780,19 +906,25 @@
       const safe = {top: parseFloat(css.paddingTop) || 0, right: parseFloat(css.paddingRight) || 0,
         bottom: parseFloat(css.paddingBottom) || 0, left: parseFloat(css.paddingLeft) || 0};
       const {video} = window.StudyPipFrame.layout(width, height, safe);
-      // The video frame stays put when the keyboard is toggled. A calibration near the
-      // bottom of the screen must still leave room to see and operate the crossword.
+      // The floating window stays at the user's calibration. When it is low,
+      // the board can use the space above it and leave the editor below it.
       const landscape = width > height && height <= 600;
       const keyHeight = landscape ? Math.max(22, Math.min(height * .065, 32)) : Math.max(33, Math.min(height * .048, 44));
-      const playSpace = landscape ? 26 + 52 + 3 * keyHeight + 8 : 34 + 66 + 3 * keyHeight + 16 + Math.min(90, height * .16);
-      const maxY = height - safe.bottom - video.height - 46 - playSpace;
-      const top = refs.toggle ? Math.min(video.y, Math.max(0, maxY)) : video.y;
-      Object.assign(refs.film.style, {top: top + 'px', left: video.x + 'px',
+      const dockSpace = (landscape ? 52 : 66) + (refs.keyboard && refs.keyboard.hidden ? 0 : 3 * keyHeight + 12);
+      const playSpace = landscape ? 26 + dockSpace : 34 + dockSpace + Math.min(90, height * .16);
+      const bottom = video.y + video.height;
+      const below = Math.max(0, height - safe.bottom - bottom - 4);
+      const above = Math.max(0, video.y - safe.top - 4);
+      const split = !!refs.toggle && below < playSpace && above > Math.max(80, below - dockSpace + 8);
+      dialog.dataset.split = String(split);
+      if (split) {
+        dialog.style.setProperty('--sdx-after-board', (height - safe.bottom - video.y + 4) + 'px');
+        dialog.style.setProperty('--sdx-dock-space', below + 'px');
+      }
+      refs.film.dataset.narrow = String(video.width < 200);
+      Object.assign(refs.film.style, {top: video.y + 'px', left: video.x + 'px',
         width: video.width + 'px', height: video.height + 'px', borderRadius: video.radius + 'px'});
-      const bottom = top + video.height;
-      refs.stage.style.height = Math.ceil(bottom + (refs.toggle ? 46 : 4)) + 'px';
-      if (refs.toggle) Object.assign(refs.toggle.style, {top: (bottom + 2) + 'px',
-        left: (video.x + video.width / 2) + 'px'});
+      refs.stage.style.height = Math.ceil(bottom + 4) + 'px';
     }
     if (refs.fitBoard) refs.fitBoard();
   }
@@ -818,7 +950,7 @@
   function afterClose() {
     ++sessionId;
     if(refs.boardObserver) refs.boardObserver.disconnect();
-    if (refs.cancelKeyHold) refs.cancelKeyHold();
+    if (refs.cancelHolds) refs.cancelHolds.forEach(stop => stop());
     view = null; game = null; entriesById = null; boardCells = null; selected = null; refs = {};
     document.documentElement.classList.remove('sdx-open');
     if (dialog) dialog.replaceChildren();
@@ -857,29 +989,43 @@
     const label = element('strong','','십자말풀이');
     label.lang = 'ko';
     el.replaceChildren(label, element('small','','Удерживайте 2 секунды'));
-    bindTwoSecondHold(el, open, true);
+    bindHold(el, 2000, open, {assistiveClick:true});
   }
-  function bindTwoSecondHold(el, action, allowAssistiveClick = false) {
-    let timer = 0, pointer = null, startX, startY, holdKey = null;
+
+  function bindHold(el, duration, action, {onRelease = false, assistiveClick = false} = {}) {
+    let timer = 0, pointer = null, startX, startY, key = null, started = 0, touch = false;
+    let waitingForTouchEnd = false, refocusAfterClick = false;
     function additionalPointer(event) {
       if (pointer !== event.pointerId) stop();
     }
     function stop() {
-      clearTimeout(timer); timer = 0; pointer = null; holdKey = null; el.classList.remove('sdx-holding');
-      document.removeEventListener('pointerdown',additionalPointer,true);
-      window.removeEventListener('pagehide',stop);
-      window.removeEventListener('blur',stop); document.removeEventListener('visibilitychange',stop);
+      clearTimeout(timer); timer = 0; pointer = null; key = null; touch = waitingForTouchEnd = false;
+      el.classList.remove('sdx-holding');
+      document.removeEventListener('pointerdown', additionalPointer, true);
+      window.removeEventListener('pagehide', stop);
+      window.removeEventListener('blur', stop); document.removeEventListener('visibilitychange', stop);
+    }
+    function run() {
+      stop();
+      if (el.isConnected && !el.disabled && !document.hidden) action();
     }
     function start() {
+      refocusAfterClick = false;
+      started = performance.now();
       el.classList.add('sdx-holding');
-      document.addEventListener('pointerdown',additionalPointer,true);
-      window.addEventListener('pagehide',stop);
-      window.addEventListener('blur',stop);
-      document.addEventListener('visibilitychange',stop);
-      timer = setTimeout(() => { stop(); if (el.isConnected && !document.hidden) action(); }, 2000);
+      document.addEventListener('pointerdown', additionalPointer, true);
+      window.addEventListener('pagehide', stop); window.addEventListener('blur', stop);
+      document.addEventListener('visibilitychange', stop);
+      if (!onRelease) timer = setTimeout(run, duration);
+    }
+    function release() {
+      if (onRelease && performance.now() - started >= duration) {
+        run();
+        refocusAfterClick = !!refs.nativeMode;
+      } else stop();
     }
     el.addEventListener('pointerdown', e => {
-      if (!e.isPrimary || e.button !== 0 || timer) return;
+      if (!e.isPrimary || e.button !== 0 || pointer !== null || key !== null) return;
       pointer = e.pointerId; startX = e.clientX; startY = e.clientY;
       try { el.setPointerCapture(pointer); } catch (err) {}
       start();
@@ -889,22 +1035,41 @@
       const box = el.getBoundingClientRect();
       if (Math.hypot(e.clientX-startX, e.clientY-startY)>12 || e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) stop();
     });
-    ['pointerup','pointercancel','lostpointercapture'].forEach(type => el.addEventListener(type,e => { if (pointer === e.pointerId) stop(); }));
+    // Use touchend itself for native keyboard focus. Suppress the following
+    // compatibility mouse sequence so it cannot move focus back to the button.
+    el.addEventListener('touchstart', e => { if (onRelease && pointer !== null && e.touches.length === 1) touch = true; });
+    el.addEventListener('touchend', e => {
+      if (onRelease && pointer !== null && touch) {
+        if (e.cancelable) e.preventDefault();
+        release();
+      }
+    }, {passive:false});
+    el.addEventListener('pointerup', e => {
+      if (e.pointerId !== pointer) return;
+      if (onRelease && touch) waitingForTouchEnd = true;
+      else release();
+    });
+    el.addEventListener('touchcancel', stop);
+    el.addEventListener('pointercancel', e => { if (e.pointerId === pointer) stop(); });
+    el.addEventListener('lostpointercapture', e => { if (e.pointerId === pointer && !waitingForTouchEnd) stop(); });
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('keydown', e => {
       if (e.key !== ' ' && e.key !== 'Enter') return;
       e.preventDefault();
-      if (e.repeat || timer) return;
-      holdKey = e.key; start();
+      if (e.repeat || pointer !== null || key !== null) return;
+      key = e.key; start();
     });
     el.addEventListener('keyup', e => {
       if (e.key !== ' ' && e.key !== 'Enter') return;
-      e.preventDefault(); if (holdKey === e.key) stop();
+      e.preventDefault(); if (key === e.key) release();
     });
-    el.addEventListener('blur', () => { if (holdKey) stop(); });
+    el.addEventListener('blur', () => { if (key) stop(); });
     el.addEventListener('click', e => {
-      // Assistive technology can activate a button without pointer or key events.
-      if (allowAssistiveClick && e.detail === 0 && !timer) action();
+      if (refocusAfterClick && refs.nativeMode) {
+        refocusAfterClick = false;
+        refs.input.focus({preventScroll:true});
+        showInput();
+      } else if (assistiveClick && e.detail === 0 && pointer === null && !key) action();
     });
     return stop;
   }

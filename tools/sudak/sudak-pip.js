@@ -321,6 +321,11 @@ function layoutPip() {
   a.video.style.top = outer.y + 'px';
   a.video.style.width = outer.width + 'px';
   a.video.style.height = outer.height + 'px';
+  a.controls.dataset.narrow = String(video.width < 200);
+  Object.assign(a.controls.style, {
+    left: casing.left + 'px', top: casing.top + 'px',
+    width: video.width + 'px', height: video.height + 'px', borderRadius: video.radius + 'px'
+  });
   a.topFrame.update(outer.width, outer.height, a.words, video.radius + band, casing);
 
   const available = w - safe.left - safe.right;
@@ -504,7 +509,10 @@ function openPip(card, code, button) {
   subtitle.textContent = code;
   heading.append(subtitle);
   a.freeze = bindPipFreeze(a);
-  a.video.append(a.topFrame.svg, a.freeze);
+  a.controls = document.createElement('div');
+  a.controls.className = 'sudak-video-controls sp-card-controls';
+  a.controls.append(window.SudakCardActions.create(card));
+  a.video.append(a.topFrame.svg, a.controls, a.freeze);
   a.panel.prepend(a.cardFrame.svg);
   a.align = pipButton('align','Подогнать рамку под видео', true, 'sp-tool');
   a.align.setAttribute('aria-expanded','false');

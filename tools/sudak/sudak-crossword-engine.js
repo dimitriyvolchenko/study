@@ -335,19 +335,17 @@
     return best;
   }
 
+  function tokenize(data) {
+    const word = normalizeAnswer(data.answer), letters = [...word], lang = languageFor(data.lang, word);
+    const sounds = soundKeys(data.answer, lang, data.ipa);
+    return {data, letters, tokens:letters.map((letter, j) => ({letter, lang, sound:sounds[j]}))};
+  }
+
   function build(source, seed, options = {}) {
     const fixedWidth = Number.isInteger(options.maxColumns);
     const maxColumns = fixedWidth ? Math.max(1, options.maxColumns) : 13;
     const random = makeRandom(seed);
-    const words = [];
-    for (let i = 0; i < source.length; i++) {
-      const data = source[i], word = normalizeAnswer(data.answer);
-      if (!word) continue;
-      const letters = [...word], lang = languageFor(data.lang, word);
-      const sounds = soundKeys(data.answer, lang, data.ipa);
-      const tokens = letters.map((letter, j) => ({letter, lang, sound:sounds[j]}));
-      words.push({data:{...data, id:data.id ?? String(i)}, letters, tokens});
-    }
+    const words = source.map((data, i) => tokenize({...data, id:data.id ?? String(i)})).filter(word => word.letters.length);
     let best = growConnected(words, maxColumns, random, null);
     if (best && best.entries.length < words.length) {
       // Keep short packs narrow. A different starting word often leaves room
@@ -370,11 +368,112 @@
     return finishBoard(best, words.length);
   }
 
+  // Keep every study word playable. Words that cannot cross the first grid
+  // get their own connected sheet, or a single word when no crossing exists.
+  function layoutFor(grid) {
+    return {sheets:grid.sheets, rows:grid.entries.map(e => [
+      e.id, e.answer, e.lang, e.ipa, e.x, e.y, e.direction, e.number, e.sheet
+    ])};
+  }
+
+  function buildAll(source, seed, layout) {
+    const byId = new Map();
+    source.forEach((item, i) => {
+      if (!normalizeAnswer(item.answer)) return;
+      const id = item.id ?? String(i);
+      byId.set(id, {...item, id});
+    });
+    const entries = [], sheets = [];
+    let lastNumber = 0;
+    // Restore the coordinates and clue numbers, taking the current clue text
+    // from Sudak. A changed spelling or pronunciation can invalidate crossings.
+    const seen = new Set();
+    const reusable = layout && Array.isArray(layout.sheets) && Array.isArray(layout.rows) &&
+      layout.sheets.every(size => size && Number.isSafeInteger(size.width) && size.width > 0 &&
+        Number.isSafeInteger(size.height) && size.height > 0) &&
+      layout.rows.every(row => {
+        if (!Array.isArray(row)) return false;
+        const [id, answer, lang, ipa, x, y, dir, n, sheet] = row;
+        const item = byId.get(id), size = Number.isInteger(sheet) && layout.sheets[sheet];
+        if (!item || !size || seen.has(id) || item.answer !== answer || item.lang !== lang || item.ipa !== ipa) return false;
+        seen.add(id);
+        const length = [...normalizeAnswer(answer)].length;
+        return Number.isSafeInteger(x) && x >= 0 && Number.isSafeInteger(y) && y >= 0 &&
+          (dir === 'across' || dir === 'down') && Number.isSafeInteger(n) && n > 0 &&
+          x + (dir === 'across' ? length : 1) <= size.width && y + (dir === 'down' ? length : 1) <= size.height;
+      });
+    if (reusable) {
+      for (const [id, , , , x, y, direction, number, sheet] of layout.rows) {
+        const item = byId.get(id);
+        entries.push({...item, letters:[...normalizeAnswer(item.answer)], x, y, direction, number, sheet});
+        lastNumber = Math.max(lastNumber, number);
+        byId.delete(id);
+      }
+      sheets.push(...layout.sheets.map(size => ({...size})));
+    }
+    let remaining = [...byId.values()];
+    if (reusable && remaining.length) {
+      const random = makeRandom(seed), boards = sheets.map(size => makeComponent(Math.max(13, size.width)));
+      const starts = sheets.map(() => new Map());
+      for (const entry of entries) {
+        place(boards[entry.sheet], tokenize(entry), entry.x, entry.y, entry.direction === 'down');
+        starts[entry.sheet].set(coord(entry.x, entry.y), entry.number);
+      }
+      let waiting = remaining.map(tokenize), before;
+      do {
+        before = waiting.length;
+        waiting = waiting.filter(word => {
+          for (let sheet = 0; sheet < boards.length; sheet++) {
+            const board = boards[sheet], position = findPosition(board, word, random);
+            if (!position) continue;
+            const {x, y, vertical} = position, key = coord(x, y);
+            if (!starts[sheet].has(key)) starts[sheet].set(key, ++lastNumber);
+            place(board, word, x, y, vertical);
+            entries.push({...board.entries[board.entries.length - 1], sheet, number:starts[sheet].get(key)});
+            return false;
+          }
+          return true;
+        });
+      } while (waiting.length && waiting.length < before);
+      remaining = waiting.map(word => word.data);
+      for (const entry of entries) {
+        entry.x -= boards[entry.sheet].left;
+        entry.y -= boards[entry.sheet].top;
+      }
+      boards.forEach((board, i) => {
+        sheets[i] = {width:board.right - board.left + 1, height:board.bottom - board.top + 1};
+      });
+    }
+    function addSheet(grid) {
+      const sheet = sheets.length;
+      sheets.push({width:grid.width, height:grid.height});
+      for (const entry of grid.entries) entries.push({...entry, number:lastNumber + entry.number, sheet});
+      lastNumber += grid.entries[grid.entries.length - 1].number;
+    }
+    while (remaining.length) {
+      const grid = build(remaining, sheets.length ? seed + '/' + sheets.length : seed);
+      if (!grid.entries.length) {
+        for (const item of remaining) {
+          const letters = Array.from(normalizeAnswer(item.answer));
+          const vertical = letters.length > 13;
+          addSheet({width:vertical ? 1 : letters.length, height:vertical ? letters.length : 1,
+            entries:[{...item, letters, x:0, y:0, number:1, direction:vertical ? 'down' : 'across'}]});
+        }
+        break;
+      }
+      addSheet(grid);
+      const placed = new Set(grid.entries.map(entry => entry.id));
+      remaining = remaining.filter(entry => !placed.has(entry.id));
+    }
+    const first = sheets[0] || {width:0, height:0};
+    return {...first, sheets, entries, unplacedCount:0};
+  }
+
   // Old snapshots could contain independent islands. Keep a connected snapshot's
   // exact layout, and rebuild older ones from the archived words and stable IDs.
   function connectedGrid(grid, seed) {
     const entries = grid.entries;
-    if (!entries.length) return grid;
+    if (!entries.length || Array.isArray(grid.sheets)) return grid;
     const neighbours = entries.map(() => []);
     const cells = new Map();
     entries.forEach((entry, index) => {
@@ -398,10 +497,10 @@
       }
     }
     if (entries.length >= 2 && reached.size === entries.length) return grid;
-    const rebuilt = build(entries, seed);
+    const rebuilt = buildAll(entries, seed);
     rebuilt.unplacedCount += grid.unplacedCount || 0;
     return rebuilt;
   }
 
-  globalThis.SudakCrosswordEngine = Object.freeze({build, connectedGrid, normalizeAnswer, soundKeys});
+  globalThis.SudakCrosswordEngine = Object.freeze({build, buildAll, layoutFor, connectedGrid, normalizeAnswer, soundKeys});
 })();

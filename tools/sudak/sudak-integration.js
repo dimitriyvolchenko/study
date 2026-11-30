@@ -29,38 +29,147 @@
   var paintedOps = null;
   var learnedPref = 'sudak.learned.';
 
-  function paintLearned(card) {
-    var learned = v7Pref(learnedPref + card.dataset.v9Code, false) === true;
-    card.classList.toggle('s23-learned', learned);
-    card.querySelector('[data-sudak-learned]').setAttribute('aria-pressed', String(learned));
+  var positionPicker = null;
+
+  function findCard(code) {
+    return document.querySelector('#allBox .v9-sort-card[data-v9-code="' + CSS.escape(code) + '"]');
   }
 
-  function addCardActions(card) {
-    if (card.querySelector('[data-sudak-learned]')) return;
+  function paintLearned(card) {
+    var code = card.dataset.v9Code, learned = v7Pref(learnedPref + code, false) === true;
+    card.classList.toggle('s23-learned', learned);
+    card.querySelector('[data-sudak-learned]').setAttribute('aria-pressed', String(learned));
+    var pipRow = document.querySelector('#sudak-pip [data-sudak-actions-for]');
+    if (pipRow && pipRow.dataset.sudakActionsFor === code) {
+      pipRow.querySelector('[data-sudak-learned]').setAttribute('aria-pressed', String(learned));
+    }
+  }
+
+  function choosePosition(code, opener) {
+    if (positionPicker) positionPicker.close();
+    var dialog = document.createElement('dialog');
+    dialog.id = 'sudak-arrange-dialog';
+    dialog.lang = 'en';
+    dialog.setAttribute('aria-labelledby', 'sudak-arrange-title');
+    dialog.innerHTML = '<header><h2 id="sudak-arrange-title" tabindex="-1">Choose card position</h2>' +
+      '<button type="button" data-cancel>Cancel</button></header><div class="s24-positions"></div>';
+    var grid = dialog.querySelector('.s24-positions');
+    var profile = CURP, lastPosition = '';
+    // A touch released after the long press can generate a click on this new dialog.
+    // Only a fresh press in the picker may select a number or dismiss its backdrop.
+    var pressedHere = null;
+    dialog.addEventListener('pointerdown', function (event) { pressedHere = event.target; }, true);
+    dialog.addEventListener('pointercancel', function () { pressedHere = null; });
+    dialog.addEventListener('click', function (event) {
+      if (event.detail > 0 && event.target !== pressedHere) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      pressedHere = null;
+    }, true);
+
+    function close() {
+      positionPicker = null;
+      if (dialog.open && dialog.close) dialog.close();
+      dialog.remove();
+      if (opener.isConnected) opener.focus({preventScroll: true});
+    }
+    function refresh() {
+      var card = findCard(code);
+      if (!card || CURP !== profile || location.hash !== '#/all') { close(); return; }
+      var position = card.querySelector('.v9-position').textContent;
+      if (position === lastPosition) return;
+      lastPosition = position;
+      var parts = position.split('/').map(Number);
+      var buttons = document.createDocumentFragment();
+      for (var i = 1; i <= parts[1]; i++) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.position = String(i);
+        button.textContent = String(i);
+        if (i === parts[0]) button.setAttribute('aria-current', 'true');
+        buttons.appendChild(button);
+      }
+      grid.replaceChildren(buttons);
+      var current = grid.querySelector('[aria-current]');
+      if (dialog.open && current) current.scrollIntoView({block: 'nearest'});
+    }
+    grid.addEventListener('click', function (event) {
+      var chosen = event.target.closest('button[data-position]');
+      if (!chosen) return;
+      var index = Number(chosen.dataset.position) - 1;
+      var card = findCard(code);
+      if (!card || CURP !== profile) { close(); return; }
+      var glass = card.closest('#sudak-glass-dialog');
+      close();
+      if (glass) SudakGlass.close();
+      var list = document.getElementById('sudakSortList');
+      var cards = Array.from(list.querySelectorAll(':scope > .v9-sort-card'));
+      if (cards[index] && card.parentElement === list) {
+        StudyBoxOrder.move('sudak', list, card, cards[index], index < cards.indexOf(card));
+      }
+      if (glass) card.querySelector('.sudak-glass-toggle').click();
+      else if (card.contains(opener)) opener.scrollIntoView({block: 'nearest'});
+      if (opener.isConnected) opener.focus({preventScroll: true});
+    });
+    dialog.querySelector('[data-cancel]').onclick = close;
+    dialog.addEventListener('cancel', function (event) { event.preventDefault(); close(); });
+    dialog.addEventListener('click', function (event) { if (event.target === dialog) close(); });
+    positionPicker = {close: close, refresh: refresh};
+    document.body.appendChild(dialog);
+    if (dialog.showModal) dialog.showModal();
+    else { dialog.setAttribute('open', ''); dialog.setAttribute('role', 'dialog'); }
+    dialog.querySelector('h2').focus({preventScroll: true});
+    refresh();
+  }
+  window.addEventListener('hashchange', function () { if (positionPicker) positionPicker.close(); });
+
+  function createCardActions(card) {
     var code = card.dataset.v9Code;
     var source = card.querySelector('a.s19-source-link');
     var story = STORIES[code] && !(PACKS[code] || []).length;
     var destination = source ? source.getAttribute('href') : (story ? '#/n/' : '#/l/') + encodeURIComponent(code);
-    var footer = document.createElement('div');
-    footer.className = 's23-card-actions';
+    var row = document.createElement('div');
+    row.className = 's23-card-actions';
+    row.dataset.sudakActionsFor = code;
+    row.lang = 'en';
     function addButton(attribute, label, seconds, action) {
       var button = document.createElement('button');
       button.type = 'button';
+      button.lang = 'en';
       button.setAttribute(attribute, '');
-      button.textContent = label + ' · ' + seconds + ' с';
-      button.setAttribute('aria-label', label + '. Удерживайте ' + seconds + (seconds === 5 ? ' секунд' : ' секунды'));
+      button.textContent = label + ' · ' + seconds + ' s';
+      button.setAttribute('aria-label', label + '. Hold for ' + seconds + ' seconds');
       button.style.setProperty('--s23-hold-time', seconds + 's');
       SudakGlass.bindHold(button, seconds * 1000, action);
-      footer.appendChild(button);
+      row.appendChild(button);
+      return button;
     }
-    addButton('data-sudak-open-lesson', source ? source.textContent : (story ? 'Открыть задание' : 'Открыть урок'), 5, function () {
+    addButton('data-sudak-open-lesson', source ? source.textContent : (story ? 'Open assignment' : 'Open lesson'), 5, function () {
       go(destination);
     });
-    addButton('data-sudak-learned', 'Выучено', 3, function () {
+    var learned = addButton('data-sudak-learned', 'Learned', 3, function () {
+      var live = findCard(code);
+      if (!live) return;
       v7SetPref(learnedPref + code, !v7Pref(learnedPref + code, false));
-      paintLearned(card);
+      paintLearned(live);
     });
-    card.insertBefore(footer, card.querySelector('.v9-sort-controls'));
+    learned.setAttribute('aria-pressed', String(v7Pref(learnedPref + code, false) === true));
+    var arrange = addButton('data-sudak-arrange', 'Arrange', 3, function (button) {
+      choosePosition(code, button);
+    });
+    arrange.setAttribute('aria-haspopup', 'dialog');
+    return row;
+  }
+  window.SudakCardActions = Object.freeze({create: createCardActions});
+
+  function addCardActions(card) {
+    if (card.querySelector('[data-sudak-learned]')) return;
+    var row = createCardActions(card);
+    var controls = card.querySelector('.v9-sort-controls');
+    var oldLabel = controls && controls.querySelector('.v9-source');
+    if (oldLabel) oldLabel.replaceWith(row.querySelector('[data-sudak-arrange]'));
+    card.insertBefore(row, controls);
     paintLearned(card);
   }
 
@@ -162,6 +271,7 @@
         button.onclick = function () { applyGrade(button); };
       });
     });
+    if (positionPicker) positionPicker.refresh();
     paintedOps = Object.assign({}, state.syncOps);
     SudakWidgets.mount(panel, crosswordEntries);
     var launch = document.createElement('button');
