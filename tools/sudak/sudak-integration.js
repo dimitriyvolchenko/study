@@ -1,12 +1,5 @@
 /* Connect both study modes to the same ordered packs and entries as the Sudak cards. */
 (function () {
-  function wordLanguage(word, section) {
-    if (['ru', 'en', 'fr', 'ba'].includes(word.lang)) return word.lang;
-    if (section.id === 'ba' || /башкир|bashkir/i.test(section.title)) return 'ba';
-    if (/français|french|француз/i.test(section.title)) return 'fr';
-    return /[а-яё]/i.test(word.target) ? 'ru' : 'en';
-  }
-
   function crosswordEntries() {
     var packs = [];
     allGroups().forEach(function (group) {
@@ -18,7 +11,7 @@
     var entries = [];
     ordered.forEach(function (pack) {
       v10Entries(pack.code).forEach(function (word, index) {
-        var lang = wordLanguage(word, pack.section);
+        var lang = studyWordLanguage(word, pack.section);
         var row = (PACKS[pack.code] || [])[index] || [];
         var clue = word.translation || word.etymology || v10Text(row[0]) || v10Text(row[2]);
         entries.push({
@@ -34,6 +27,42 @@
   // Sync records are replaced on change. Keep a shallow snapshot so an upload
   // acknowledgment or a second tab's grade can update the existing card in place.
   var paintedOps = null;
+  var learnedPref = 'sudak.learned.';
+
+  function paintLearned(card) {
+    var learned = v7Pref(learnedPref + card.dataset.v9Code, false) === true;
+    card.classList.toggle('s23-learned', learned);
+    card.querySelector('[data-sudak-learned]').setAttribute('aria-pressed', String(learned));
+  }
+
+  function addCardActions(card) {
+    if (card.querySelector('[data-sudak-learned]')) return;
+    var code = card.dataset.v9Code;
+    var source = card.querySelector('a.s19-source-link');
+    var story = STORIES[code] && !(PACKS[code] || []).length;
+    var destination = source ? source.getAttribute('href') : (story ? '#/n/' : '#/l/') + encodeURIComponent(code);
+    var footer = document.createElement('div');
+    footer.className = 's23-card-actions';
+    function addButton(attribute, label, seconds, action) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute(attribute, '');
+      button.textContent = label + ' · ' + seconds + ' с';
+      button.setAttribute('aria-label', label + '. Удерживайте ' + seconds + (seconds === 5 ? ' секунд' : ' секунды'));
+      button.style.setProperty('--s23-hold-time', seconds + 's');
+      SudakGlass.bindHold(button, seconds * 1000, action);
+      footer.appendChild(button);
+    }
+    addButton('data-sudak-open-lesson', source ? source.textContent : (story ? 'Открыть задание' : 'Открыть урок'), 5, function () {
+      go(destination);
+    });
+    addButton('data-sudak-learned', 'Выучено', 3, function () {
+      v7SetPref(learnedPref + code, !v7Pref(learnedPref + code, false));
+      paintLearned(card);
+    });
+    card.insertBefore(footer, card.querySelector('.v9-sort-controls'));
+    paintLearned(card);
+  }
 
   function paintGrade(card, stage) {
     var row = card.querySelector('.word-stage-marks');
@@ -75,7 +104,7 @@
   var syncRender = v10RenderSyncResult;
   v10RenderSyncResult = function () {
     if (location.hash !== '#/all' || !paintedOps) return syncRender();
-    var current = state.syncOps || {}, changedCodes = new Set();
+    var current = state.syncOps || {}, changedCodes = new Set(), learnedCodes = new Set();
     var keys = new Set(Object.keys(paintedOps).concat(Object.keys(current)));
     for (var key of keys) {
       var old = paintedOps[key], now = current[key];
@@ -83,6 +112,10 @@
       var path = JSON.parse(key);
       // Opening Study can register daily activity after the initial Sudak draw.
       if (path[0] === 'activity') continue;
+      if (path[0] === 'uiPrefs' && path[1].startsWith(learnedPref)) {
+        learnedCodes.add(path[1].slice(learnedPref.length));
+        continue;
+      }
       if (path[0] !== 'wordMarks' && path[0] !== 'wordLog') return syncRender();
       if (path[0] === 'wordMarks') changedCodes.add(path[1]);
     }
@@ -90,6 +123,11 @@
       document.querySelectorAll('#allBox .apack[data-apcode]').forEach(function (card) {
         var code = card.getAttribute('data-apcode');
         if (changedCodes.has(code)) paintGrade(card, (state.wordMarks[code] || {}).s || '');
+      });
+    }
+    if (learnedCodes.size) {
+      document.querySelectorAll('#allBox .v9-sort-card[data-v9-code]').forEach(function (card) {
+        if (learnedCodes.has(card.dataset.v9Code)) paintLearned(card);
       });
     }
     paintedOps = Object.assign({}, current);
@@ -116,6 +154,7 @@
     var panel = root && root.querySelector('.lv.all');
     if (!panel) return;
     SudakGlass.enhance(root, applyGrade);
+    root.querySelectorAll('.v9-sort-card[data-v9-code]').forEach(addCardActions);
     root.querySelectorAll('.apack[data-apcode]').forEach(function (card) {
       var current = state.wordMarks[card.getAttribute('data-apcode')];
       paintGrade(card, (current && current.s) || '');

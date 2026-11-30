@@ -1,10 +1,6 @@
-STUDY v022 · SUDAK PiP · 29 NOVEMBER 2026
+STUDY v023 · SUDAK · 30 NOVEMBER 2026
 
 The release manifest lists the SHA-256 digest of each of the 44 app, course
 and supporting files in the 45-file flat archive. The HTML and service worker
-identify this release as v022-sudak-pip-2026-11-29. The worker uses a new
-offline cache for this revision.
-
-The PiP lettering is sized separately for the floating-video outline and
-the study-card outline. The current subdivision supplies the words. A Korean screen-lock
-button in the card requires a continuous three-second hold to unlock it.
+identify this release as v023-sudak-2026-11-30. The worker uses a new offline
+cache for this revision. Profile progress is stored separately.

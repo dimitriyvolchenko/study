@@ -37,7 +37,7 @@
     }
   }
 
-  function bindHoldToClear(button, applyGrade) {
+  function bindHold(button, duration, onHold) {
     var timer = null, pointer = null, key = null, x = 0, y = 0;
     button.onclick = null;
     function stop() {
@@ -69,8 +69,8 @@
       window.addEventListener('pointerdown', otherPointer, true);
       timer = setTimeout(function () {
         stop();
-        if (button.isConnected && button.getClientRects().length && !document.hidden) applyGrade(button);
-      }, 2000);
+        if (button.isConnected && button.getClientRects().length && !document.hidden) onHold(button);
+      }, duration);
     }
     button.addEventListener('pointerdown', function (event) {
       if (!event.isPrimary || event.button !== 0 || timer !== null) return;
@@ -105,7 +105,7 @@
     button.addEventListener('blur', stop);
     button.addEventListener('contextmenu', function (event) { event.preventDefault(); });
     button.addEventListener('click', function (event) {
-      // A short tap or a synthesized click must never invoke the old clear handler.
+      // Activation requires a continuous hold, including with a keyboard.
       event.preventDefault();
       event.stopImmediatePropagation();
     }, true);
@@ -132,7 +132,7 @@
         button.lang = 'ru';
         button.setAttribute('aria-label', grade[1]);
         button.title = grade[1];
-        if (!stage) bindHoldToClear(button, applyGrade);
+        if (!stage) bindHold(button, 2000, applyGrade);
       });
       updateGrade(row, selected ? selected.getAttribute('data-word-stage') : '');
       var button = document.createElement('button');
@@ -298,5 +298,5 @@
   }
 
   window.addEventListener('hashchange', function () { if (active && location.hash !== '#/all') close(false); });
-  window.SudakGlass = {enhance: enhance, updateGrade: updateGrade, close: function () { close(true); }};
+  window.SudakGlass = {enhance: enhance, updateGrade: updateGrade, bindHold: bindHold, close: function () { close(true); }};
 })();

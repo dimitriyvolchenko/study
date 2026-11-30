@@ -290,27 +290,17 @@
     return best;
   }
 
-  function pack(components, maxColumns) {
-    const area = components.reduce((sum, c) => sum + (c.right-c.left+2) * (c.bottom-c.top+2), 0);
-    const wrap = Math.min(maxColumns, Math.max(1, Math.ceil(Math.sqrt(area * 0.6))));
-    let x = 0, y = 0, rowHeight = 0, width = 0, height = 0;
-    const entries = [];
-    for (const board of components) {
-      const across = board.right - board.left + 1, down = board.bottom - board.top + 1;
-      // Transpose wide components into tall ones. Every shared square moves with both words.
-      const transpose = down < across;
-      const w = transpose ? down : across, h = transpose ? across : down;
-      if (x && x + w > wrap) { x = 0; y += rowHeight + 1; rowHeight = 0; }
-      for (const entry of board.entries) {
-        const cx = entry.x - board.left, cy = entry.y - board.top;
-        const vertical = (entry.direction === 'down') !== transpose;
-        entries.push({...entry, x:x + (transpose ? cy : cx), y:y + (transpose ? cx : cy), direction:vertical ? 'down' : 'across'});
-      }
-      width = Math.max(width, x + w);
-      height = Math.max(height, y + h);
-      rowHeight = Math.max(rowHeight, h);
-      x += w + 1;
+  function finishBoard(board, sourceCount) {
+    if (!board || board.entries.length < 2) {
+      return {width:0, height:0, entries:[], unplacedCount:sourceCount};
     }
+    const across = board.right - board.left + 1, down = board.bottom - board.top + 1;
+    const transpose = down < across;
+    const entries = board.entries.map(entry => {
+      const cx = entry.x - board.left, cy = entry.y - board.top;
+      const vertical = (entry.direction === 'down') !== transpose;
+      return {...entry, x:transpose ? cy : cx, y:transpose ? cx : cy, direction:vertical ? 'down' : 'across'};
+    });
     entries.sort((a, b) => a.y - b.y || a.x - b.x || Number(a.direction === 'down') - Number(b.direction === 'down'));
     let number = 0, last = '';
     for (const entry of entries) {
@@ -319,11 +309,35 @@
       entry.number = number;
       last = start;
     }
-    return {width,height,entries};
+    return {width:transpose ? down : across, height:transpose ? across : down,
+      entries, unplacedCount:sourceCount - entries.length};
+  }
+
+  function growConnected(words, maxColumns, random, best) {
+    let waiting = words;
+    while (waiting.length >= 2 && (!best || waiting.length > best.entries.length)) {
+      const board = makeComponent(maxColumns);
+      const first = waiting[0];
+      place(board, first, 0, 0, first.letters.length > maxColumns);
+      waiting = waiting.slice(1);
+      let previousSize;
+      do {
+        previousSize = waiting.length;
+        waiting = waiting.filter(entry => {
+          const position = findPosition(board, entry, random);
+          if (!position) return true;
+          place(board, entry, position.x, position.y, position.vertical);
+          return false;
+        });
+      } while (waiting.length && waiting.length < previousSize);
+      if (!best || board.entries.length > best.entries.length) best = board;
+    }
+    return best;
   }
 
   function build(source, seed, options = {}) {
-    const maxColumns = Number.isInteger(options.maxColumns) ? Math.max(1, options.maxColumns) : 13;
+    const fixedWidth = Number.isInteger(options.maxColumns);
+    const maxColumns = fixedWidth ? Math.max(1, options.maxColumns) : 13;
     const random = makeRandom(seed);
     const words = [];
     for (let i = 0; i < source.length; i++) {
@@ -334,30 +348,60 @@
       const tokens = letters.map((letter, j) => ({letter, lang, sound:sounds[j]}));
       words.push({data:{...data, id:data.id ?? String(i)}, letters, tokens});
     }
-    const components = [];
-    // Keep very large selections responsive even when few words share an eligible sound.
-    // A divider row between components still belongs to the same numbered crossword.
-    for (let start = 0; start < words.length; start += 64) {
-      let waiting = words.slice(start, start + 64);
-      while (waiting.length) {
-        const board = makeComponent(maxColumns);
-        components.push(board);
-        const first = waiting.shift();
-        place(board, first, 0, 0, first.letters.length > maxColumns);
-        let previousSize;
-        do {
-          previousSize = waiting.length;
-          waiting = waiting.filter(entry => {
-            const position = findPosition(board, entry, random);
-            if (!position) return true;
-            place(board, entry, position.x, position.y, position.vertical);
-            return false;
-          });
-        } while (waiting.length && waiting.length < previousSize);
+    let best = growConnected(words, maxColumns, random, null);
+    if (best && best.entries.length < words.length) {
+      // Keep short packs narrow. A different starting word often leaves room
+      // for another crossing without making the board wider.
+      const reversed = [...words].reverse();
+      if (words.length <= 64) best = growConnected(reversed, maxColumns, random, best);
+      for (let i = 1; words.length <= 8 && i < words.length && best.entries.length < words.length; i++) {
+        best = growConnected(words.slice(i).concat(words.slice(0, i)), maxColumns, random, best);
+      }
+      // Long study terms may all need more than 13 columns to cross each other.
+      // Only widen the default layout if it accommodates additional words.
+      const longest = words.reduce((n, word) => Math.max(n, word.letters.length), 0);
+      if (!fixedWidth && longest > maxColumns && best.entries.length < words.length) {
+        for (const width of new Set([Math.min(2 * maxColumns, longest), longest])) {
+          best = growConnected(reversed, width, random, best);
+          if (best.entries.length === words.length) break;
+        }
       }
     }
-    return pack(components, maxColumns);
+    return finishBoard(best, words.length);
   }
 
-  globalThis.SudakCrosswordEngine = Object.freeze({build, normalizeAnswer, soundKeys});
+  // Old snapshots could contain independent islands. Keep a connected snapshot's
+  // exact layout, and rebuild older ones from the archived words and stable IDs.
+  function connectedGrid(grid, seed) {
+    const entries = grid.entries;
+    if (!entries.length) return grid;
+    const neighbours = entries.map(() => []);
+    const cells = new Map();
+    entries.forEach((entry, index) => {
+      const vertical = entry.direction === 'down';
+      entry.letters.forEach((_, i) => {
+        const key = coord(entry.x + (vertical ? 0 : i), entry.y + (vertical ? i : 0));
+        const other = cells.get(key);
+        if (other === undefined) cells.set(key, index);
+        else if (entries[other].direction !== entry.direction) {
+          neighbours[other].push(index);
+          neighbours[index].push(other);
+        }
+      });
+    });
+    const reached = new Set([0]), queue = [0];
+    for (let i = 0; i < queue.length; i++) {
+      for (const next of neighbours[queue[i]]) {
+        if (reached.has(next)) continue;
+        reached.add(next);
+        queue.push(next);
+      }
+    }
+    if (entries.length >= 2 && reached.size === entries.length) return grid;
+    const rebuilt = build(entries, seed);
+    rebuilt.unplacedCount += grid.unplacedCount || 0;
+    return rebuilt;
+  }
+
+  globalThis.SudakCrosswordEngine = Object.freeze({build, connectedGrid, normalizeAnswer, soundKeys});
 })();

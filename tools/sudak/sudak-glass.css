@@ -220,3 +220,45 @@ html.sg-view-open, html.sg-view-open body { overflow: hidden !important; overscr
 #allBox #sudak-glass-dialog .v11-cozy-pack {
   border: 1.5px solid var(--sudak-frame);
 }
+
+#allBox .v9-sort-card.s23-learned { filter: grayscale(1); }
+#allBox .s23-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+  border-top: 1px dashed var(--line);
+}
+#allBox .s23-card-actions button {
+  position: relative;
+  min-height: 44px;
+  padding: 5px 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 12px/1.25 var(--sys);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+#allBox .s23-card-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+#allBox .s23-card-actions [aria-pressed="true"] { border-color: currentColor; }
+#allBox .s23-card-actions [data-sudak-learned]::before { content: '○'; margin-right: .35em; }
+#allBox .s23-card-actions [aria-pressed="true"]::before { content: '✓'; }
+#allBox .s23-card-actions .sg-holding::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: currentColor;
+  transform-origin: left;
+  animation: s23-hold-progress var(--s23-hold-time) linear both;
+}
+@keyframes s23-hold-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  #allBox .s23-card-actions .sg-holding::after { animation: none; }
+}

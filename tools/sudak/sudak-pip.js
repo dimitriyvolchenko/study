@@ -245,26 +245,9 @@ function pipPosition(key) {
   } catch (_) {}
   return null;
 }
-function layoutPip() {
-  const a = pip;
-  if (!a) return;
-  const d = a.dialog;
-  const vv = window.visualViewport;
-  const w = vv ? vv.width : window.innerWidth, h = vv ? vv.height : window.innerHeight;
-  if (w <= 0 || h <= 0) return;
-  d.style.width = w + 'px';
-  d.style.height = h + 'px';
-  d.style.left = (vv ? vv.offsetLeft : 0) + 'px';
-  d.style.top = (vv ? vv.offsetTop : 0) + 'px';
-  const style = getComputedStyle(d);
-  const safeTop = parseFloat(style.paddingTop) || 0, safeBottom = parseFloat(style.paddingBottom) || 0;
-  const safeLeft = parseFloat(style.paddingLeft) || 0, safeRight = parseFloat(style.paddingRight) || 0;
+function pipFrameLayout(w, h, safe, geometry = pipPosition(w > h ? 'landscape' : 'portrait')) {
+  const {left: safeLeft, right: safeRight, top: safeTop, bottom: safeBottom} = safe;
   const available = w - safeLeft - safeRight;
-  const key = w > h ? 'landscape' : 'portrait';
-  if (a.orientation !== key) {
-    a.orientation = key;
-    a.geometry = pipPosition(key);
-  }
   // IMG_6323, 944 × 2048. Native frame [26,127 .. 923,632], lower card starts at [38,745].
   // A system PiP belongs to the video app. Both rings are drawn locally, behind it.
   // Keep existing saved video positions. The lettering can extend into any space
@@ -272,7 +255,7 @@ function layoutPip() {
   const positionInset = Math.min(9, available * 20 / 944);
   const band = 26;
   const maxVideoWidth = Math.min(available * 897 / 944, 650, h * .38 * 897 / 505);
-  const videoWidth = maxVideoWidth * (a.geometry ? a.geometry.size : 1);
+  const videoWidth = maxVideoWidth * (geometry ? geometry.size : 1);
   const videoHeight = videoWidth * 505 / 897;
   const gap = Math.max(band + 8, Math.min(available * 113 / 944, h * .065, 54));
   const leftMin = safeLeft + positionInset, leftMax = Math.max(leftMin, w - safeRight - positionInset - videoWidth);
@@ -280,10 +263,9 @@ function layoutPip() {
   const topMax = Math.max(topMin, h - safeBottom - 8 - Math.min(165, h * .39) - gap - videoHeight);
   const defaultLeft = safeLeft + (available - videoWidth) * 26 / 47;
   const defaultTop = clampPip(safeTop > 0 ? safeTop - 1 : Math.min(58, available * 127 / 944, h * .063), topMin, topMax);
-  const videoX = a.geometry ? leftMin + a.geometry.x * (leftMax - leftMin) : clampPip(defaultLeft, leftMin, leftMax);
-  const videoY = a.geometry ? topMin + a.geometry.y * (topMax - topMin) : defaultTop;
-  a.current = a.geometry || {x: (videoX - leftMin) / (leftMax - leftMin || 1), y: (videoY - topMin) / (topMax - topMin || 1), size: 1};
-  Object.entries(a.current).forEach(([k,v]) => { a.sliders[k].value = String(Math.round(v * 1000)); });
+  const videoX = geometry ? leftMin + geometry.x * (leftMax - leftMin) : clampPip(defaultLeft, leftMin, leftMax);
+  const videoY = geometry ? topMin + geometry.y * (topMax - topMin) : defaultTop;
+  const current = geometry || {x: (videoX - leftMin) / (leftMax - leftMin || 1), y: (videoY - topMin) / (topMax - topMin || 1), size: 1};
   const casing = {
     left: Math.min(band, videoX - safeLeft),
     right: Math.min(band, w - safeRight - videoX - videoWidth),
@@ -304,25 +286,55 @@ function layoutPip() {
       casing.topKeepout = {left: middle - halfWidth, right: middle + halfWidth, band: islandBand};
     }
   }
-  const frameWidth = videoWidth + casing.left + casing.right;
-  const frameHeight = videoHeight + casing.top + casing.bottom;
-  a.video.style.left = (videoX - casing.left) + 'px';
-  a.video.style.top = (videoY - casing.top) + 'px';
-  a.video.style.width = frameWidth + 'px';
-  a.video.style.height = frameHeight + 'px';
-  a.topFrame.update(frameWidth, frameHeight, a.words, casing.videoRadius + band, casing);
+  const outer = {x: videoX - casing.left, y: videoY - casing.top,
+    width: videoWidth + casing.left + casing.right, height: videoHeight + casing.top + casing.bottom};
+  const video = {x: videoX, y: videoY, width: videoWidth, height: videoHeight, radius: casing.videoRadius};
+  return {outer, video, casing, gap, band, positionInset, current};
+}
+window.StudyPipFrame = {layout: pipFrameLayout};
 
+function layoutPip() {
+  const a = pip;
+  if (!a) return;
+  const d = a.dialog;
+  const vv = window.visualViewport;
+  const w = vv ? vv.width : window.innerWidth, h = vv ? vv.height : window.innerHeight;
+  if (w <= 0 || h <= 0) return;
+  d.style.width = w + 'px';
+  d.style.height = h + 'px';
+  d.style.left = (vv ? vv.offsetLeft : 0) + 'px';
+  d.style.top = (vv ? vv.offsetTop : 0) + 'px';
+  const style = getComputedStyle(d);
+  const safe = {
+    top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0,
+    left: parseFloat(style.paddingLeft) || 0, right: parseFloat(style.paddingRight) || 0
+  };
+  const key = w > h ? 'landscape' : 'portrait';
+  if (a.orientation !== key) {
+    a.orientation = key;
+    a.geometry = pipPosition(key);
+  }
+  const {outer, video, casing, gap, band, positionInset, current} = pipFrameLayout(w, h, safe, a.geometry);
+  a.current = current;
+  Object.entries(current).forEach(([k,v]) => { a.sliders[k].value = String(Math.round(v * 1000)); });
+  a.video.style.left = outer.x + 'px';
+  a.video.style.top = outer.y + 'px';
+  a.video.style.width = outer.width + 'px';
+  a.video.style.height = outer.height + 'px';
+  a.topFrame.update(outer.width, outer.height, a.words, video.radius + band, casing);
+
+  const available = w - safe.left - safe.right;
   const studyWidth = Math.min(available - 8, Math.min(available * 868 / 944, 610) + 2 * (band - positionInset));
-  const studyLeft = safeLeft + (available - studyWidth) / 2;
-  const studyTop = videoY + videoHeight + gap;
+  const studyLeft = safe.left + (available - studyWidth) / 2;
+  const studyTop = video.y + video.height + Math.max(gap, casing.bottom + a.freeze.offsetHeight + 3);
   a.panel.style.left = studyLeft + 'px';
   a.panel.style.top = studyTop + 'px';
   a.panel.style.width = studyWidth + 'px';
-  a.panel.style.maxHeight = Math.max(1, h - safeBottom - 8 - studyTop) + 'px';
+  a.panel.style.maxHeight = Math.max(1, h - safe.bottom - 8 - studyTop) + 'px';
   const cardHeight = a.panel.getBoundingClientRect().height;
   a.cardFrame.update(studyWidth, cardHeight, a.words, 43);
-  const lineTop = videoY + videoHeight + casing.bottom;
-  a.line.style.left = clampPip(videoX + videoWidth / 2, studyLeft + 23, studyLeft + studyWidth - 23) + 'px';
+  const lineTop = outer.y + outer.height;
+  a.line.style.left = clampPip(video.x + video.width / 2, studyLeft + 23, studyLeft + studyWidth - 23) + 'px';
   a.line.style.top = lineTop + 'px';
   a.line.style.height = Math.max(0, studyTop - lineTop) + 'px';
 }
@@ -477,7 +489,7 @@ function openPip(card, code, button) {
   dialog.lang = 'ru';
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-labelledby', 'sp-heading');
-  dialog.innerHTML = '<div class="sp-video" aria-hidden="true"></div><div class="sp-connector" aria-hidden="true"></div>' +
+  dialog.innerHTML = '<div class="sp-video"></div><div class="sp-connector" aria-hidden="true"></div>' +
     '<section class="sp-study"><header class="sp-heading"><h2 id="sp-heading"></h2></header>' +
     '<ol class="sp-words" aria-label="Слова подраздела"></ol><p class="sp-reading" hidden></p><nav class="sp-pager" aria-label="Группы слов" hidden></nav></section>' +
     '<div class="sp-settings" role="group" aria-label="Положение рамки видео" hidden></div>';
@@ -491,14 +503,15 @@ function openPip(card, code, button) {
   const subtitle = document.createElement('small');
   subtitle.textContent = code;
   heading.append(subtitle);
-  a.video.append(a.topFrame.svg);
+  a.freeze = bindPipFreeze(a);
+  a.video.append(a.topFrame.svg, a.freeze);
   a.panel.prepend(a.cardFrame.svg);
   a.align = pipButton('align','Подогнать рамку под видео', true, 'sp-tool');
   a.align.setAttribute('aria-expanded','false');
   a.align.onclick = () => togglePipSettings(a.settings.hidden);
   const close = pipButton('close','Вернуться в Судак', true, 'sp-tool');
   close.onclick = () => closePip(true);
-  find('.sp-heading').append(bindPipFreeze(a), a.align, close);
+  find('.sp-heading').append(a.align, close);
   a.prev = pipButton('previous','Предыдущие пять слов',true);
   a.next = pipButton('next','Следующие пять слов',true);
   a.prev.onclick = () => { if (a.page > 0) { a.page--; renderPipPage(); } };

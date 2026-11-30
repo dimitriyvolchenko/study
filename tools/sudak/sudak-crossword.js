@@ -9,7 +9,13 @@
   const wordKey = entry => 'w:' + entry.id;
   const byNumber = (a, b) => a.number - b.number || (a.direction === 'across' ? -1 : 1);
   const languageNames = {en: 'английский', fr: 'французский', ba: 'башкирский', ru: 'русский'};
-  const specialLetters = {ba:'әғҙҡңөҫүһ', fr:'àâæçéèêëîïôœùûüÿ'};
+  const alphabets = {
+    en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+    fr: ['azertyuiop', 'qsdfghjklm', 'wxcvbn'],
+    ru: ['йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбю'],
+    ba: ['йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбю']
+  };
+  const extraLetters = {en: '', fr: 'àâæçéèêëîïôœùûüÿ', ru: 'ё', ba: 'ёәғҙҡңөҫүһ'};
   const direction = e => e.direction === 'down' ? 'по вертикали' : 'по горизонтали';
   const emptyProgress = () => ({solved: {}, drafts: {}, selected: null});
   const solved = e => game.progress.solved[wordKey(e)] === e.letters.join('');
@@ -156,24 +162,23 @@
   function setGame(grid, id, archived) {
     const key = profile + (archived ? '.replay.' + id : '.live');
     const progress = readProgress(key);
-    if (!archived && progress.signature !== id) {
-      // An unchanged word keeps its draft or solution when another section changes.
-      const keep = emptyProgress();
-      keep.signature = id;
-      grid.entries.forEach(e => {
-        const k = wordKey(e), answer = e.letters.join('');
-        if (progress.solved[k] === answer) keep.solved[k] = answer;
-        if (progress.drafts[k] && progress.drafts[k][0] === answer) keep.drafts[k] = progress.drafts[k];
-      });
-      keep.selected = progress.selected;
-      game = {id, grid, archived, key, progress: keep};
-    } else game = {id, grid, archived, key, progress};
+    // Old archives can contain disconnected entries. Keep each surviving word's progress by ID.
+    const keep = emptyProgress();
+    keep.signature = id;
+    keep.selected = progress.selected;
+    keep.archived = !archived && progress.signature === id && !!progress.archived;
+    grid.entries.forEach(e => {
+      const k = wordKey(e), answer = e.letters.join('');
+      if (progress.solved[k] === answer) keep.solved[k] = answer;
+      if (progress.drafts[k] && progress.drafts[k][0] === answer) keep.drafts[k] = progress.drafts[k];
+    });
+    game = {id, grid, archived, key, progress: keep};
     entriesById = new Map(grid.entries.map(e => [String(e.id), e]));
     selected = entriesById.get(String(game.progress.selected)) || grid.entries.slice().sort(byNumber).find(e => !solved(e)) || grid.entries[0];
     saveProgress();
   }
   function loadCurrent(force) {
-    const currentProfile = readKey(), entries = canonicalEntries(), id = 'vertical-' + signature(entries);
+    const currentProfile = readKey(), entries = canonicalEntries(), id = 'connected-' + signature(entries);
     if (!force && game && !game.archived && game.id === id && profile === currentProfile) return;
     profile = currentProfile;
     const grid = engine().build(entries, id);
@@ -183,6 +188,7 @@
   function clearView(next) {
     ++sessionId;
     if(refs.boardObserver) refs.boardObserver.disconnect();
+    if (refs.cancelKeyHold) refs.cancelKeyHold();
     view = next;
     dialog.replaceChildren();
     dialog.dataset.view = next;
@@ -210,6 +216,7 @@
   }
   async function renderArchive() {
     clearView('archive');
+    makeFilmStage(false);
     makeHeader('Архив', false);
     const list = element('div', 'sdx-archive-list');
     const msg = element('p', 'sdx-empty', 'Загрузка архива…');
@@ -232,7 +239,13 @@
         if (token !== sessionId) return;
         if (!snap) { msg.textContent = 'Сетка недоступна на этом устройстве.'; list.prepend(msg); return; }
         if (restart) writeLocal(owner + '.replay.' + row.id, emptyProgress());
-        setGame(snap.grid, row.id, true);
+        const grid = engine().connectedGrid(snap.grid, row.id);
+        if (snap.count !== grid.entries.length) {
+          // Retain the original archive and correct the count for its connected playing layout.
+          await storeSnapshot({...snap, count: grid.entries.length});
+          if (token !== sessionId) return;
+        }
+        setGame(grid, row.id, true);
         renderPuzzle();
       };
       if (started && done < row.count) tile.append(button('Продолжить', 'sdx-text-btn', () => openSaved(false)));
@@ -311,19 +324,59 @@
     frame.append(board);
     scroll.append(frame);
     refs.scroll = scroll; refs.board = board;
-    // Fit the exact stored geometry, including wide legacy archives, without horizontal panning.
+    // Keep letters legible even when a legacy grid is wider than the phone.
     const resize = () => {
       if (!scroll.isConnected) return;
-      const styles=getComputedStyle(scroll);
-      const available=scroll.clientWidth-parseFloat(styles.paddingLeft)-parseFloat(styles.paddingRight)-2;
-      const px=Math.min(43,Math.max(1,available/Math.max(1,game.grid.width)));
-      board.style.setProperty('--sdx-measured-cell',px+'px');
-      board.classList.toggle('sdx-dense',px<19);
+      const styles = getComputedStyle(scroll);
+      const width = scroll.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+      const cellSize = Math.max(14, Math.min(16, (width - 2) / Math.max(1, game.grid.width)));
+      board.style.setProperty('--sdx-cell', cellSize + 'px');
     };
     refs.fitBoard=resize;
     if(window.ResizeObserver){ refs.boardObserver=new ResizeObserver(resize);refs.boardObserver.observe(scroll); }
     requestAnimationFrame(resize);
-    return scroll;
+
+    const pane = element('div', 'sdx-board-pane');
+    refs.wordList = element('nav', 'sdx-word-list');
+    refs.wordList.id = 'sdx-word-list';
+    refs.wordList.setAttribute('aria-label', 'Выбор подсказки');
+    refs.wordList.hidden = true;
+    refs.wordOptions = new Map();
+    for (const entry of game.grid.entries) {
+      const option = element('button', '', optionLabel(entry));
+      option.type = 'button';
+      option.dataset.wordId = String(entry.id);
+      refs.wordOptions.set(String(entry.id), option);
+      refs.wordList.append(option);
+    }
+    refs.wordList.addEventListener('click', event => {
+      const option = event.target.closest('[data-word-id]');
+      if (!option) return;
+      setWordListOpen(false, true);
+      activate(entriesById.get(option.dataset.wordId), {center:true});
+    });
+    refs.wordList.addEventListener('keydown', event => {
+      const options = refs.wordList.children, option = event.target;
+      const index = Array.prototype.indexOf.call(options, option);
+      let target;
+      if (event.key === 'ArrowDown') target = options[Math.min(index + 1, options.length - 1)];
+      if (event.key === 'ArrowUp') target = options[Math.max(index - 1, 0)];
+      if (event.key === 'Home') target = options[0];
+      if (event.key === 'End') target = options[options.length - 1];
+      if (target) { event.preventDefault(); target.focus(); }
+    });
+    pane.append(scroll,refs.wordList);
+    return pane;
+  }
+  function setWordListOpen(open, returnFocus = false) {
+    refs.wordList.hidden = !open;
+    refs.scroll.style.visibility = open ? 'hidden' : '';
+    refs.select.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const current = refs.wordOptions.get(String(selected.id));
+      current.focus({preventScroll:true});
+      refs.wordList.scrollTop = current.offsetTop - (refs.wordList.clientHeight - current.offsetHeight) / 2;
+    } else if (returnFocus) refs.select.focus({preventScroll:true});
   }
   function draftSlots(e) {
     const draft = game.progress.drafts[wordKey(e)];
@@ -362,6 +415,8 @@
     const cell = refAt(selected,cursor);
     if (!cell) return;
     const pane=refs.scroll, viewport=pane.getBoundingClientRect(), square=cell.el.getBoundingClientRect(), inset=8;
+    if (square.left < viewport.left+inset) pane.scrollLeft += square.left-viewport.left-inset;
+    else if (square.right > viewport.right-inset) pane.scrollLeft += square.right-viewport.right+inset;
     if (square.top < viewport.top+inset) pane.scrollTop += square.top-viewport.top-inset;
     else if (square.bottom > viewport.bottom-inset) pane.scrollTop += square.bottom-viewport.bottom+inset;
   }
@@ -389,12 +444,27 @@
     else delete game.progress.drafts[key];
     saveProgress();
   }
+  function wordMatches() {
+    return selected.letters.every((expected, index) => {
+      const typed = displayedLetter(selected, index);
+      return typed === expected || studyAnswerMatches(typed, expected, selected.lang) === true;
+    });
+  }
   function writeLetters(text,start,end,advance) {
     const letters=Array.from(engine().normalizeAnswer(text));
     if (!letters.length || solved(selected)) { showInput(); return; }
     const n=selected.letters.length, slots=Array.from({length:n},(_,i)=>draftSlots(selected)[i]||'');
-    let i=Math.min(start,n-1),written=i;
-    if (letters.length===n) {
+    let i=Math.min(start,n-1),written=i,pending=false;
+    // A pasted French word may contain two keyboard letters for one cell (œ → oe).
+    const fullMatch = letters.length > n ? studyAnswerMatches(text, selected.letters.join(''), selected.lang) : null;
+    if (fullMatch === false) {
+      showMessage('Проверьте длину и написание слова.','error');
+      return;
+    }
+    if (fullMatch) {
+      selected.letters.forEach((ch,j)=>{if(!confirmed(refAt(selected,j))) slots[j]=ch;});
+      written=n-1;
+    } else if (letters.length===n && n>1) {
       letters.forEach((ch,j)=>{if(!confirmed(refAt(selected,j))) slots[j]=ch;});
       written=n-1;
     } else {
@@ -402,15 +472,19 @@
       for (const letter of letters) {
         i=nextWritable(i,1,false);
         if(i<0)break;
-        slots[i]=letter; written=i; i++;
+        const prefix = selected.lang==='fr' && ({Œ:'O', Æ:'A'})[selected.letters[i]];
+        slots[i]=prefix && slots[i]===prefix && letter==='E' ? selected.letters[i] : letter;
+        pending=Boolean(prefix && slots[i]===prefix);
+        written=i;
+        if(!pending)i++;
       }
     }
     rememberSlots(slots);
     const next=nextWritable(written+1,1,true), first=nextWritable(0,1,true);
-    changeCursor(next>=0?next:first>=0?first:written,true);
+    changeCursor(pending?written:next>=0?next:first>=0?first:written,true);
     showInput(); paintCells(selected.letters.map((_,j)=>refAt(selected,j)));
     showMessage('');
-    if(advance && selected.letters.every((ch,j)=>displayedLetter(selected,j)===ch)) acceptWord();
+    if(advance && wordMatches()) acceptWord();
   }
   function eraseLetters(start,end,backward) {
     if (solved(selected)) return;
@@ -436,20 +510,69 @@
   function optionLabel(e) {
     return (solved(e)?'✓ ':'')+e.number+(e.direction==='down'?' ↓ ':' → ')+(languageNames[e.lang]||'')+' · '+(e.clue||'Без подсказки');
   }
-  function showPalette(entry) {
-    refs.keys.hidden=!specialLetters[entry.lang]||solved(entry);
-    refs.chars.hidden=true; refs.keys.setAttribute('aria-expanded','false');
-    refs.keys.textContent=entry.lang==='ba'?'Ә':'É';
-    refs.keys.setAttribute('aria-label',entry.lang==='ba'?'Башкирские буквы':'Французские буквы');
-    refs.chars.replaceChildren();
-    for(const ch of specialLetters[entry.lang]||''){
-      const key=button(ch,'sdx-char',()=>{
-        refs.input.focus({preventScroll:true});
-        writeLetters(ch,cursor,cursor+1,true);
-      });
-      key.addEventListener('pointerdown',e=>e.preventDefault());
-      refs.chars.append(key);
-    }
+  function keyboardLayout(entry) {
+    if (Object.prototype.hasOwnProperty.call(alphabets, entry.lang)) return entry.lang;
+    return /[а-яё]/iu.test(entry.answer) ? 'ru' : 'en';
+  }
+  function paintKeyboard(entry, alternate = false) {
+    const lang = keyboardLayout(entry);
+    const keyboard = refs.keyboard;
+    if (keyboard.lang === lang && keyboard.dataset.alternate === String(alternate)) return;
+    keyboard.lang = lang;
+    keyboard.dataset.alternate = String(alternate);
+    const extras = Array.from(extraLetters[lang]);
+    const split = Math.ceil(extras.length / 2);
+    const symbols = extras.length > 5
+      ? ['1234567890', extras.slice(0, split), extras.slice(split)]
+      : ['12345', '67890', extras];
+    const rows = alternate ? symbols : alphabets[lang];
+    const content = document.createDocumentFragment();
+    rows.forEach((letters, index) => {
+      const row = element('div', 'sdx-key-row');
+      for (const letter of letters) {
+        const key = element('button', 'sdx-key', letter.toLocaleUpperCase(lang));
+        key.type = 'button';
+        key.dataset.letter = letter;
+        row.append(key);
+      }
+      if (index === 2) {
+        const layer = element('button', 'sdx-key sdx-function-key', alternate ? (lang === 'ba' || lang === 'ru' ? 'АБВ' : 'ABC') : extras.length ? '123 / ' + extras[0].toLocaleUpperCase(lang) : '123');
+        layer.type = 'button';
+        layer.dataset.layer = '';
+        layer.setAttribute('aria-label', alternate ? 'Основные буквы' : 'Цифры и дополнительные буквы');
+        const erase = element('button', 'sdx-key sdx-function-key', '⌫');
+        erase.type = 'button';
+        erase.dataset.erase = '';
+        erase.setAttribute('aria-label', 'Стереть букву');
+        row.prepend(layer);
+        row.append(erase);
+      }
+      content.append(row);
+    });
+    keyboard.replaceChildren(content);
+  }
+  function makeKeyboard() {
+    const keyboard = element('div', 'sdx-keyboard');
+    keyboard.id = 'sdx-keyboard';
+    keyboard.setAttribute('role', 'group');
+    keyboard.setAttribute('aria-label', 'Клавиатура кроссворда');
+    keyboard.addEventListener('pointerdown', event => {
+      if (event.target.closest('button')) event.preventDefault();
+    });
+    keyboard.addEventListener('click', event => {
+      const key = event.target.closest('button');
+      if (!key || !selected) return;
+      if (key.hasAttribute('data-layer')) {
+        paintKeyboard(selected, keyboard.dataset.alternate !== 'true');
+        return;
+      }
+      if (solved(selected)) return;
+      const [start, end] = selectionOffsets();
+      if (key.hasAttribute('data-erase')) eraseLetters(start, end, true);
+      else writeLetters(key.dataset.letter, start, end, true);
+    });
+    refs.keyboard = keyboard;
+    return keyboard;
   }
   function activate(entry, opts={}) {
     if(!entry)return;
@@ -457,13 +580,18 @@
     selected=entry;
     const first=nextWritable(0,1,true);
     cursor=Number.isInteger(opts.offset)?opts.offset:first>=0?first:0;
-    refs.input.readOnly=solved(entry);
+    refs.input.setAttribute('aria-disabled', String(solved(entry)));
     refs.input.lang=languageNames[entry.lang]?entry.lang:'';
     refs.submit.disabled=solved(entry);
+    if (!refs.wordList.hidden) setWordListOpen(false, refs.wordList.contains(document.activeElement));
+    if (previous) refs.wordOptions.get(String(previous.id)).removeAttribute('aria-current');
+    refs.wordOptions.get(String(entry.id)).setAttribute('aria-current', 'true');
     refs.select.value=String(entry.id);
-    refs.number.textContent=entry.number+' '+direction(entry);
+    refs.number.textContent=entry.number+(entry.direction==='down'?' ↓':' →');
+    refs.number.setAttribute('aria-label',entry.number+' '+direction(entry));
     refs.language.textContent=languageNames[entry.lang]||entry.section||'';
     refs.length.textContent=plural(entry.letters.length,['буква','буквы','букв']);
+    refs.clueDetails.open = false;
     refs.clue.textContent=entry.clue||'Подсказка отсутствует в Судаке.';
     const total=game.grid.entries.length, done=Object.keys(game.progress.solved).length;
     refs.progress.textContent=done+' / '+total;
@@ -480,7 +608,8 @@
       paintCells(boardCells.values());
       refs.painted = true;
     }
-    showPalette(entry);showInput();saveProgress();
+    paintKeyboard(entry, previous && keyboardLayout(previous) === keyboardLayout(entry) && refs.keyboard.dataset.alternate === 'true');
+    showInput();saveProgress();
     if(opts.center)keepCursorVisible();
     if(opts.focus&&!solved(entry)){refs.input.focus({preventScroll:true});showInput();}
   }
@@ -489,7 +618,7 @@
     const k=wordKey(selected);
     game.progress.solved[k]=selected.letters.join('');
     delete game.progress.drafts[k];
-    refs.select.options[refs.select.selectedIndex].textContent=optionLabel(selected);
+    refs.wordOptions.get(String(selected.id)).textContent=optionLabel(selected);
     const all=game.grid.entries,i=all.indexOf(selected);
     const next=all.slice(i+1).concat(all.slice(0,i)).find(e=>!solved(e));
     activate(next||selected,{center:true,focus:!!next && document.activeElement===refs.input});
@@ -503,43 +632,21 @@
   function submit(event) {
     event.preventDefault();
     if(!selected||solved(selected))return;
-    if(selected.letters.every((ch,i)=>displayedLetter(selected,i)===ch)){acceptWord();return;}
+    if(wordMatches()){acceptWord();return;}
     const blank=nextWritable(0,1,true);
     if(blank>=0){changeCursor(blank,true);showMessage('Остались пустые клетки.','error');}
     else showMessage('Проверьте написание слова.','error');
     refs.input.focus({preventScroll:true});showInput();
   }
   function bindTyping(input) {
-    let composing=false;
-    input.addEventListener('beforeinput',event=>{
-      if(composing||event.isComposing||!event.cancelable||solved(selected))return;
-      const [start,end]=selectionOffsets();
-      if(event.inputType.startsWith('delete')){
-        event.preventDefault();eraseLetters(start,end,event.inputType.includes('Backward'));
-      } else if(event.inputType.startsWith('insert') && event.data!=null){
-        event.preventDefault();writeLetters(event.data,start,end,true);
-      }
-    });
+    // A readonly readout stops iOS summoning a second keyboard on taps and focus changes.
+    // Hardware keys, paste and the in-app keyboard all use the same cell-editing operations.
     input.addEventListener('paste',event=>{
-      if(!event.clipboardData||solved(selected))return;
-      const text=event.clipboardData.getData('text');
-      if(!text)return;
+      if(!event.clipboardData || solved(selected))return;
       event.preventDefault();
       const [start,end]=selectionOffsets();
-      writeLetters(text,start,end,true);
+      writeLetters(event.clipboardData.getData('text'),start,end,true);
     });
-    // Some keyboards commit composed accents or dictation without cancelable beforeinput.
-    function syncNative() {
-      if(!selected||solved(selected)||composing)return;
-      const segments=input.value.normalize('NFC').toUpperCase().split('·');
-      const slots=segments.flatMap((part,i)=>(i?['']:[]).concat(Array.from(engine().normalizeAnswer(part)))).slice(0,selected.letters.length);
-      const caret=selectionOffsets()[0];
-      rememberSlots(slots);changeCursor(Math.min(caret,selected.letters.length-1),true);
-      showInput();paintCells(selected.letters.map((_,i)=>refAt(selected,i)));showMessage('');
-    }
-    input.addEventListener('input',event=>{if(!event.isComposing)syncNative();});
-    input.addEventListener('compositionstart',()=>{composing=true;});
-    input.addEventListener('compositionend',()=>{composing=false;syncNative();});
     input.addEventListener('click',()=>{
       if(solved(selected))return;
       const [start,end]=selectionOffsets();
@@ -547,7 +654,15 @@
       changeCursor(start,true);showInput();
     });
     input.addEventListener('keydown',event=>{
-      if(composing||event.isComposing)return;
+      if(event.isComposing || event.metaKey || event.ctrlKey || event.altKey)return;
+      const [start,end]=selectionOffsets();
+      if(event.key==='Enter') { submit(event); return; }
+      if(event.key==='Backspace' || event.key==='Delete'){
+        event.preventDefault();eraseLetters(start,end,event.key==='Backspace');return;
+      }
+      if(Array.from(event.key).length===1 && engine().normalizeAnswer(event.key)){
+        event.preventDefault();writeLetters(event.key,start,end,true);return;
+      }
       const backwards=event.key==='ArrowLeft'||event.key==='ArrowUp';
       if(backwards||event.key==='ArrowRight'||event.key==='ArrowDown'){
         if(event.shiftKey||event.metaKey||event.ctrlKey||event.altKey)return;
@@ -570,36 +685,62 @@
       });
     }
     prev.setAttribute('aria-label','Предыдущая подсказка');next.setAttribute('aria-label','Следующая подсказка');
-    const picker=element('label','sdx-picker');
-    picker.append(element('span','','Подсказки'));
-    refs.select=element('select','sdx-select');refs.select.setAttribute('aria-label','Выбрать подсказку');
-    for(const entry of game.grid.entries){const opt=element('option','',optionLabel(entry));opt.value=String(entry.id);refs.select.append(opt);}
-    refs.select.addEventListener('change',()=>activate(entriesById.get(refs.select.value),{center:true}));
-    picker.append(refs.select);navigation.append(prev,picker,next);
+    refs.select=button('Подсказки','sdx-select',()=>setWordListOpen(refs.wordList.hidden));
+    refs.select.setAttribute('aria-label','Выбрать подсказку');
+    refs.select.setAttribute('aria-expanded','false');
+    refs.select.setAttribute('aria-controls','sdx-word-list');
+    navigation.append(prev,refs.select,next);
     prev.disabled=next.disabled=game.grid.entries.length<2;
     bar.append(labels,navigation);
-    refs.clue=element('p','sdx-clue');refs.clue.id='sdx-current-clue';
+    refs.clueDetails=element('details','sdx-clue-detail');
+    const clueSummary=element('summary');
+    refs.clue=element('span','sdx-clue');refs.clue.id='sdx-current-clue';
+    clueSummary.append(refs.clue);refs.clueDetails.append(clueSummary);
     const form=element('form','sdx-form');
     refs.input=element('input','sdx-answer');
-    Object.assign(refs.input,{type:'text',autocomplete:'off',spellcheck:false,enterKeyHint:'go'});
+    Object.assign(refs.input,{type:'text',readOnly:true,inputMode:'none',autocomplete:'off',spellcheck:false});
     refs.input.setAttribute('autocorrect','off');refs.input.setAttribute('autocapitalize','off');
     refs.input.setAttribute('aria-label','Буквы выбранного слова');refs.input.setAttribute('aria-describedby',refs.clue.id);
     bindTyping(refs.input);form.addEventListener('submit',submit);
     refs.submit=element('button','sdx-solid-btn','Проверить');refs.submit.type='submit';
-    refs.chars=element('div','sdx-chars');refs.chars.hidden=true;
-    refs.keys=button('É','sdx-keys',()=>{
-      refs.chars.hidden=!refs.chars.hidden;refs.keys.setAttribute('aria-expanded',String(!refs.chars.hidden));
-    });
-    form.append(refs.input,refs.keys,refs.submit);
+    form.append(refs.input,refs.submit);
     refs.status=element('p','sdx-feedback');refs.status.setAttribute('role','status');
-    editor.append(bar,refs.clue,form,refs.chars,refs.status);
+    editor.append(bar,refs.clueDetails,form,refs.status);
     return editor;
+  }
+  function makeFilmStage(hasKeys) {
+    refs.stage = element('div', 'sdx-film-stage');
+    refs.film = element('div', 'sdx-film');
+    refs.film.setAttribute('aria-hidden', 'true');
+    refs.stage.append(refs.film);
+    if (hasKeys) {
+      refs.toggle = element('button', 'sdx-key-toggle');
+      refs.toggle.type = 'button';
+      refs.toggle.setAttribute('aria-controls', 'sdx-keyboard');
+      refs.cancelKeyHold = bindTwoSecondHold(refs.toggle, () => {
+        const hidden = !refs.keyboard.hidden;
+        writeLocal(profile + '.keyboard-hidden', hidden);
+        syncKeyboardVisibility(hidden);
+      });
+      refs.stage.append(refs.toggle);
+    }
+    dialog.append(refs.stage);
+    fitViewport();
+  }
+  function syncKeyboardVisibility(hidden) {
+    refs.keyboard.hidden = hidden;
+    refs.toggle.textContent = (hidden ? 'Показать' : 'Скрыть') + ' клавиатуру · 2 с';
+    refs.toggle.setAttribute('aria-expanded', String(!hidden));
+    refs.toggle.setAttribute('aria-label', (hidden ? 'Показать' : 'Скрыть') + ' клавиатуру. Удерживайте две секунды.');
   }
   function renderPuzzle() {
     clearView('puzzle');
+    makeFilmStage(!!game.grid.entries.length);
     makeHeader('Кроссворд', game.archived);
     if (!game.grid.entries.length) {
-      dialog.append(element('p','sdx-empty','В Судаке пока нет слов для кроссворда.'));
+      dialog.append(element('p','sdx-empty',game.grid.unplacedCount
+        ? 'У слов этого набора нет общих букв или звуков для пересечения.'
+        : 'В Судаке пока нет слов для кроссворда.'));
       return;
     }
     const tools = element('div','sdx-grid-tools');
@@ -613,7 +754,12 @@
       refs.save.disabled = !!game.progress.archived; tools.append(refs.save);
     }
     const main = element('main','sdx-play');
-    main.append(makeBoard(),makeEditor()); dialog.append(tools, main);
+    const dock = element('div','sdx-dock');
+    dock.append(makeEditor(),makeKeyboard());
+    main.append(makeBoard(),dock);
+    dialog.querySelector('.sdx-header').insertBefore(tools,dialog.querySelector('.sdx-header').lastElementChild);
+    dialog.append(main);
+    syncKeyboardVisibility(readLocal(profile + '.keyboard-hidden') === true);
     activate(selected);
     const token = sessionId;
     requestAnimationFrame(() => { if (sessionId === token) { refs.fitBoard(); keepCursorVisible(); } });
@@ -626,6 +772,28 @@
     dialog.dataset.compact = String(height < 480);
     dialog.style.setProperty('--sdx-vh', height + 'px');
     dialog.style.setProperty('--sdx-top', (vp ? vp.offsetTop : 0) + 'px');
+    const width = vp ? vp.width : innerWidth;
+    dialog.style.width = width + 'px';
+    dialog.style.left = (vp ? vp.offsetLeft : 0) + 'px';
+    if (refs.stage && dialog.hasAttribute('open')) {
+      const css = getComputedStyle(dialog);
+      const safe = {top: parseFloat(css.paddingTop) || 0, right: parseFloat(css.paddingRight) || 0,
+        bottom: parseFloat(css.paddingBottom) || 0, left: parseFloat(css.paddingLeft) || 0};
+      const {video} = window.StudyPipFrame.layout(width, height, safe);
+      // The video frame stays put when the keyboard is toggled. A calibration near the
+      // bottom of the screen must still leave room to see and operate the crossword.
+      const landscape = width > height && height <= 600;
+      const keyHeight = landscape ? Math.max(22, Math.min(height * .065, 32)) : Math.max(33, Math.min(height * .048, 44));
+      const playSpace = landscape ? 26 + 52 + 3 * keyHeight + 8 : 34 + 66 + 3 * keyHeight + 16 + Math.min(90, height * .16);
+      const maxY = height - safe.bottom - video.height - 46 - playSpace;
+      const top = refs.toggle ? Math.min(video.y, Math.max(0, maxY)) : video.y;
+      Object.assign(refs.film.style, {top: top + 'px', left: video.x + 'px',
+        width: video.width + 'px', height: video.height + 'px', borderRadius: video.radius + 'px'});
+      const bottom = top + video.height;
+      refs.stage.style.height = Math.ceil(bottom + (refs.toggle ? 46 : 4)) + 'px';
+      if (refs.toggle) Object.assign(refs.toggle.style, {top: (bottom + 2) + 'px',
+        left: (video.x + video.width / 2) + 'px'});
+    }
     if (refs.fitBoard) refs.fitBoard();
   }
   function ensureDialog() {
@@ -633,6 +801,12 @@
     dialog = element('dialog','sdx-dialog');
     dialog.setAttribute('aria-label','Кроссворды Судака');
     dialog.addEventListener('close', afterClose);
+    dialog.addEventListener('cancel', event => {
+      if (refs.wordList && !refs.wordList.hidden) {
+        event.preventDefault();
+        setWordListOpen(false, true);
+      }
+    });
     document.body.append(dialog);
     window.addEventListener('hashchange', () => { if (view) close(); });
     window.addEventListener('resize', fitViewport);
@@ -644,6 +818,7 @@
   function afterClose() {
     ++sessionId;
     if(refs.boardObserver) refs.boardObserver.disconnect();
+    if (refs.cancelKeyHold) refs.cancelKeyHold();
     view = null; game = null; entriesById = null; boardCells = null; selected = null; refs = {};
     document.documentElement.classList.remove('sdx-open');
     if (dialog) dialog.replaceChildren();
@@ -682,16 +857,26 @@
     const label = element('strong','','십자말풀이');
     label.lang = 'ko';
     el.replaceChildren(label, element('small','','Удерживайте 2 секунды'));
+    bindTwoSecondHold(el, open, true);
+  }
+  function bindTwoSecondHold(el, action, allowAssistiveClick = false) {
     let timer = 0, pointer = null, startX, startY, holdKey = null;
+    function additionalPointer(event) {
+      if (pointer !== event.pointerId) stop();
+    }
     function stop() {
       clearTimeout(timer); timer = 0; pointer = null; holdKey = null; el.classList.remove('sdx-holding');
+      document.removeEventListener('pointerdown',additionalPointer,true);
+      window.removeEventListener('pagehide',stop);
       window.removeEventListener('blur',stop); document.removeEventListener('visibilitychange',stop);
     }
     function start() {
       el.classList.add('sdx-holding');
+      document.addEventListener('pointerdown',additionalPointer,true);
+      window.addEventListener('pagehide',stop);
       window.addEventListener('blur',stop);
       document.addEventListener('visibilitychange',stop);
-      timer = setTimeout(() => { stop(); if (el.isConnected && !document.hidden) open(); }, 2000);
+      timer = setTimeout(() => { stop(); if (el.isConnected && !document.hidden) action(); }, 2000);
     }
     el.addEventListener('pointerdown', e => {
       if (!e.isPrimary || e.button !== 0 || timer) return;
@@ -719,8 +904,9 @@
     el.addEventListener('blur', () => { if (holdKey) stop(); });
     el.addEventListener('click', e => {
       // Assistive technology can activate a button without pointer or key events.
-      if (e.detail === 0 && !timer) open();
+      if (allowAssistiveClick && e.detail === 0 && !timer) action();
     });
+    return stop;
   }
   function refresh() {
     if (!view || view === 'opening') return;

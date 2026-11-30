@@ -1,4 +1,4 @@
-STUDY v022 · SUDAK PiP · 29 NOVEMBER 2026
+STUDY v023 · SUDAK · 30 NOVEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -10,22 +10,33 @@ Open a YouTube video in picture-in-picture and return to Study. In Sudak,
 tap PiP on a subdivision to place its five words beneath the floating video.
 Each frame measures the current words to fit the lettering along its full
 outline. Selecting a new group or resizing the frame recalculates the repeats.
-The frame lettering is half its size in v021. Tap 화면 잠금 to lock the
-Study view. Hold the same button continuously for three seconds to unlock it.
+Tap 화면 잠금 at the edge of the video frame to lock the Study view.
+Hold the same button continuously for three seconds to unlock it.
 Use the arrows for a longer list.
 The sliders icon adjusts the outline if you have moved or resized the video.
 Tap the cross inside the study card to return to the same place in Sudak.
+The bottom of each Sudak card has two hold controls. Hold the study control
+for five seconds to open the corresponding lesson. Hold the monochrome control
+for three seconds to mark that card as learned. Repeat to restore its colors.
 Tap white 初, yellow 固, red 習 or green 憶 to change a Word Pack’s stage in place.
 When a stage is selected, the other four controls turn gray.
 Hold the × for two seconds to clear the mark. Releasing early cancels the reset.
 Tap 璃 to open a pack on a black glass screen. Tap it again to return to Sudak.
 Hold 십자말풀이 for two seconds to open the crossword for the current Sudak list.
+The crossword sits below a stationary frame for YouTube PiP. Its keyboard stays
+visible as you scroll and move between clues. Hold the keyboard control on the
+video frame for two seconds to hide or show it.
 Select a cell or clue and type the answer in its original language. Tap a crossing
-again to change direction. New grids fit within 13 columns. A correct answer
-advances to the next clue. Previously saved puzzles keep their original grids.
+again to change direction. Words in a multiword grid connect through crossings.
+A correct answer advances to the next clue.
 Different languages can share a cell by sound. Selecting a word uses its alphabet.
 Use the archive to save a grid and start it again later. Archives belong to the
 current profile and are stored on this device.
+
+TYPING ANSWERS
+French answers can be entered without accents or apostrophes. Bashkir answers
+accept Russian keyboard equivalents. Lessons continue to display the original
+spellings.
 
 EXPERTOLOGY
 Select a chapter or a study pack in Rocket. Sudak uses the terms and explanations

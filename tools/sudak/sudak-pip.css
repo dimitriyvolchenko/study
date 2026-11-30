@@ -38,7 +38,8 @@ html.sp-open, html.sp-open body { overflow: hidden !important; overscroll-behavi
   padding: 0; border-radius: 10px;
 }
 #sudak-pip .sp-freeze {
-  position: relative; overflow: hidden; flex: 0 0 auto; width: 82px; height: 44px; padding: 0 4px;
+  position: absolute; top: 100%; right: min(7%,24px); z-index: 2; pointer-events: auto;
+  box-sizing: border-box; overflow: hidden; width: 82px; max-width: 96%; height: 44px; padding: 0 4px;
   border: 1px solid #626262; border-radius: 10px; color: #eee; background: #101010;
   white-space: nowrap; font: 650 12px/1.2 var(--sys); -webkit-touch-callout: none;
   touch-action: none; -webkit-user-select: none; user-select: none;
@@ -84,7 +85,7 @@ html.sp-open, html.sp-open body { overflow: hidden !important; overscroll-behavi
   .sp-study { padding: 27px 32px; }
   .sp-heading h2 { font-size: 13px; }
   .sp-heading small { display: inline; margin-left: 6px; }
-  #sudak-pip .sp-tool, #sudak-pip .sp-freeze, .sp-pager button { height: 34px; }
+  #sudak-pip .sp-tool, .sp-pager button { height: 34px; }
   .sp-words li { padding: 4px 0; }
   .sp-word { font-size: 15px; }
 }
