@@ -1,9 +1,13 @@
-STUDY v024 · SUDAK · 30 NOVEMBER 2026
+STUDY v025 · FRENCH AND BASHKIR · 1 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
 https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existing profile
 and progress keys. Open the updated app online once before using it without a connection.
+
+FRENCH
+Open Français · notebook to see Bashkir alongside the French words and examples.
+The 42 lessons use the same codes and saved progress as before.
 
 SUDAK
 Open a YouTube video in picture-in-picture and return to Study. In Sudak,
