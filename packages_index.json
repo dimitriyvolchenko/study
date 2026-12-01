@@ -12,13 +12,13 @@
   },
   {
    "id": "dad-french",
-   "rev": 3,
+   "rev": 4,
    "title": "Français · блокнот",
    "profiles": [
     "dad"
    ],
    "created": "2026-09-24",
-   "size": 329527
+   "size": 404675
   },
   {
    "id": "mom-ege",
@@ -112,5 +112,5 @@
   }
  ],
  "format": "ramyeon-projects",
- "updated": "2026-11-19T13:38:07.448Z"
+ "updated": "2026-12-01T15:35:57.100Z"
 }

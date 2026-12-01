@@ -202,7 +202,7 @@
   function mount(panel, entries) {
     panel.append(action('Виджеты iPhone', () => {
       const words = entries().filter(e => e && String(e.answer || '').trim()).map(e =>
-        [String(e.answer), String(e.clue || ''), String(e.section || '')]);
+        [studyPairedWord(String(e.answer), e.ba), String(e.clue || ''), String(e.section || '')]);
       v7OpenDialog('Виджеты iPhone', '');
       const root = document.getElementById('v7DialogBody');
       const tabbar = element('div', '', 'swid-tabs');

@@ -15,7 +15,7 @@
         var row = (PACKS[pack.code] || [])[index] || [];
         var clue = word.translation || word.etymology || v10Text(row[0]) || v10Text(row[2]);
         entries.push({
-          id: word.id, answer: word.target, lang: lang, ipa: word.ipa || '',
+          id: word.id, answer: word.target, lang: lang, ipa: word.ipa || '', ba: word.ba || '',
           clue: clue || (pack.code + ' · слово ' + (index + 1)),
           section: pack.section.title + ' · ' + pack.code
         });

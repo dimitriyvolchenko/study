@@ -9,6 +9,7 @@ on:
       - "packages_*.json"
       - "Study-Sudak.js"
       - "tools/build_single_file.py"
+      - "tools/french_*.py"
       - "tools/sudak/**"
       - ".github/workflows/build-single-file.yml"
   workflow_dispatch:

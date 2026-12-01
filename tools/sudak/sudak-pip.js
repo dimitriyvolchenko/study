@@ -193,7 +193,7 @@ function renderPipPage() {
   const a = pip;
   const start = Math.min(a.page * 5, Math.max(0, a.entries.length - 5));
   const page = a.entries.slice(start, start + 5);
-  a.words = page.map(entry => entry.target);
+  a.words = page.map(entry => studyPairedWord(entry.target, entry.ba));
   a.list.replaceChildren();
   page.forEach((entry, index) => {
     const row = document.createElement('li');
@@ -207,6 +207,13 @@ function renderPipPage() {
     if (entry.lang) word.lang = entry.lang;
     word.textContent = entry.target;
     copy.append(word);
+    if (entry.ba) {
+      const bashkir = document.createElement('span');
+      bashkir.className = 'sp-meaning';
+      bashkir.lang = 'ba';
+      bashkir.textContent = entry.ba;
+      copy.append(bashkir);
+    }
     if (entry.translation && entry.translation !== entry.target) {
       const meaning = document.createElement('span');
       meaning.className = 'sp-meaning';

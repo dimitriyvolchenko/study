@@ -538,8 +538,17 @@
     if(i<0||entries.length<2)return;
     activate(entries[(i+delta+entries.length)%entries.length],{center:true,focus});
   }
+  function translatedClue(e) {
+    if (e.lang !== 'fr' || !solved(e)) return e.clue;
+    // The display gloss is intentionally excluded from layout signatures and saved grids.
+    const divider = String(e.id).lastIndexOf(':');
+    if (divider < 0) return e.clue;
+    const code = e.id.slice(0, divider);
+    const row = v10Entries(code).find(word => word.id === e.id && word.target === e.answer);
+    return studyPairedWord(e.clue || '', row && row.ba);
+  }
   function optionLabel(e) {
-    return (solved(e)?'✓ ':'')+e.number+(e.direction==='down'?' ↓ ':' → ')+(languageNames[e.lang]||'')+' · '+(e.clue||'Без подсказки');
+    return (solved(e)?'✓ ':'')+e.number+(e.direction==='down'?' ↓ ':' → ')+(languageNames[e.lang]||'')+' · '+(translatedClue(e)||'Без подсказки');
   }
   function keyboardLayout(entry) {
     if (Object.prototype.hasOwnProperty.call(alphabets, entry.lang)) return entry.lang;
@@ -629,7 +638,7 @@
     refs.language.textContent=languageNames[entry.lang]||entry.section||'';
     refs.length.textContent=plural(entry.letters.length,['буква','буквы','букв']);
     refs.clueDetails.open = false;
-    refs.clue.textContent=entry.clue||'Подсказка отсутствует в Судаке.';
+    refs.clue.textContent=translatedClue(entry)||'Подсказка отсутствует в Судаке.';
     const total=game.grid.entries.length, done=Object.keys(game.progress.solved).length;
     refs.progress.textContent=done+' / '+total;
     refs.meter.value=done; refs.meter.max=total;

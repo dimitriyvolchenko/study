@@ -6,6 +6,8 @@ import re
 import sys
 from pathlib import Path
 
+from french_lesson import embed_french_lessons
+from french_shell import embed_french_shell
 from sudak.embed import embed_sudak
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,6 +69,24 @@ def replace_between(text: str, start: str, end: str, replacement: str) -> str:
         raise RuntimeError("Found start marker without end marker: " + start)
     return text[:a] + replacement + text[b + len(end):]
 
+def validate_french_lesson(package_id, code, lesson):
+    cfg = lesson.get("cfg") if isinstance(lesson, dict) else None
+    if not cfg or cfg.get("lang", {}).get("code") != "fr":
+        return
+
+    def require_bashkir(text, label):
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f"{package_id}/{code}: missing Bashkir translation for {label}")
+
+    for word in cfg.get("words", []):
+        target = word["target"]
+        require_bashkir(word.get("ba"), target)
+        for example in word.get("gloss", []):
+            require_bashkir(example[2] if len(example) > 2 else None, example[0])
+    for entry in cfg.get("dict", []):
+        require_bashkir(entry.get("ba"), entry["t"])
+
+
 html = read(INDEX)
 css = read(PWA_CSS)
 sync_js = read(SYNC_JS)
@@ -82,6 +102,8 @@ for entry in manifest.get("list", []):
     obj = json.loads(raw)
     if obj.get("id") != pid:
         raise RuntimeError("Package id mismatch: " + pid)
+    for code, lesson in obj.get("lessons", {}).items():
+        validate_french_lesson(pid, code, lesson)
     packages.append((pid, raw, obj))
 
 # 1) CSS + progress merge engine become part of index.html.
@@ -184,7 +206,9 @@ if "meta.origin='inline'" not in html:
 if file_mode not in html:
     raise RuntimeError("Local-file mode marker missing")
 
+html = embed_french_lessons(html)
 html = embed_sudak(html)
+html = embed_french_shell(html)
 INDEX.write_text(html, encoding="utf-8")
 print("Single-file Study build complete")
 print("Embedded packages:", expected)
