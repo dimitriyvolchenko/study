@@ -44,14 +44,14 @@ def embed_sudak(html):
                       "v018-sudak-2026-11-23", "v019-sudak-2026-11-27",
                       "v020-sudak-pip-2026-11-29", "v021-sudak-pip-2026-11-29",
                       "v022-sudak-pip-2026-11-29", "v023-sudak-2026-11-30",
-                      "v024-sudak-2026-11-30"):
-        html = html.replace(old_build, "v025-french-bashkir-2026-12-01")
+                      "v024-sudak-2026-11-30", "v025-french-bashkir-2026-12-01"):
+        html = html.replace(old_build, "v026-sudak-pip-2026-12-07")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
                       "Study v022 · Sudak PiP · 29.11.2026", "Study v023 · Sudak · 30.11.2026",
-                      "Study v024 · Sudak · 30.11.2026"):
-        html = html.replace(old_label, "Study v025 · Français / Башҡортса · 01.12.2026")
+                      "Study v024 · Sudak · 30.11.2026", "Study v025 · Français / Башҡортса · 01.12.2026"):
+        html = html.replace(old_label, "Study v026 · Sudak PiP · 07.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

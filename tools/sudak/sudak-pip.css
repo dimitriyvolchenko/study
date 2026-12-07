@@ -27,7 +27,6 @@ html.sp-open, html.sp-open body { overflow: hidden !important; overscroll-behavi
   grid-template-columns:repeat(2,minmax(0,134px)); grid-auto-rows:minmax(36px,44px);
   gap:4px; place-content:center; box-sizing:border-box;
 }
-.sp-card-controls .s23-card-actions > :last-child:nth-child(odd),
 .sdx-film-controls > button:only-child {
   grid-column:1/-1; justify-self:center; width:calc(50% - 2px);
 }
@@ -79,20 +78,16 @@ html.sp-open, html.sp-open body { overflow: hidden !important; overscroll-behavi
   flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 44px;
   padding: 0; border-radius: 10px;
 }
-#sudak-pip .sp-freeze {
-  position: absolute; top: 100%; right: min(7%,24px); z-index: 2; pointer-events: auto;
-  box-sizing: border-box; overflow: hidden; width: 82px; max-width: 96%; height: 44px; padding: 0 4px;
-  border: 1px solid #626262; border-radius: 10px; color: #eee; background: #101010;
-  white-space: nowrap; font: 650 12px/1.2 var(--sys); -webkit-touch-callout: none;
-  touch-action: none; -webkit-user-select: none; user-select: none;
-}
 #sudak-pip.sp-frozen, #sudak-pip.sp-frozen * {
   touch-action: none !important; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 #sudak-pip.sp-frozen .sp-words, #sudak-pip.sp-frozen .sp-reading {
   overflow: hidden; -webkit-overflow-scrolling: auto;
 }
-#sudak-pip.sp-frozen .sp-freeze { border-color: #ddd; }
+/* Scrolling is locked too. Keep unlock reachable if rotation shrinks the frame. */
+#sudak-pip.sp-frozen .sp-card-controls[data-narrow="true"] button:not(.sp-freeze) { display: none; }
+#sudak-pip.sp-frozen .sp-card-controls[data-narrow="true"] > div { justify-content: center; }
+#sudak-pip.sp-frozen .sp-card-controls button:not(.sp-freeze),
 #sudak-pip.sp-frozen .sp-tool, #sudak-pip.sp-frozen .sp-pager button { opacity: .4; }
 #sudak-pip .sp-unlocking::after {
   content: ''; position: absolute; left: 6px; right: 6px; bottom: 4px; height: 3px;
