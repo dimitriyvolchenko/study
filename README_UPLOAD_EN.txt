@@ -1,4 +1,4 @@
-STUDY v025 · FRENCH AND BASHKIR · 1 DECEMBER 2026
+STUDY v026 · SUDAK PIP · 7 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -14,7 +14,7 @@ Open a YouTube video in picture-in-picture and return to Study. In Sudak,
 tap PiP on a subdivision to place its five words beneath the floating video.
 Each frame measures the current words to fit the lettering along its full
 outline. Selecting a new group or resizing the frame recalculates the repeats.
-Tap 화면 잠금 at the edge of the video frame to lock the Study view.
+Move the floating video aside and tap 화면 잠금 next to Arrange inside the video frame.
 Hold the same button continuously for three seconds to unlock it.
 Use the arrows for a longer list.
 The sliders icon adjusts the outline if you have moved or resized the video.

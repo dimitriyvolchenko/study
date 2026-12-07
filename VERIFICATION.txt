@@ -1,6 +1,6 @@
-STUDY v025 · FRENCH AND BASHKIR · 1 DECEMBER 2026
+STUDY v026 · SUDAK PIP · 7 DECEMBER 2026
 
 The release manifest lists the SHA-256 digest of each app, course and supporting
 file in the flat archive. The HTML and service worker
-identify this release as v025-french-bashkir-2026-12-01. The worker uses a new offline
+identify this release as v026-sudak-pip-2026-12-07. The worker uses a new offline
 cache for this revision. Profile progress is stored separately.
