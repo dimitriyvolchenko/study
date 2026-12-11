@@ -184,16 +184,113 @@ function pipControls(card) {
   button.setAttribute('aria-expanded', 'false');
   button.addEventListener('click', () => {
     if (card.closest('#sudak-glass-dialog')) SudakGlass.close();
-    openPip(card, code, button);
+    openPip(card);
   });
   head.append(button);
 }
 
+function pipCards() {
+  return Array.from(document.querySelectorAll('#allBox #sudakSortList > .v9-sort-card'));
+}
+
+function pipEntries(card) {
+  return v10Entries(card.dataset.v9Code).filter(entry => entry.target && entry.target.trim());
+}
+
+function selectPipCard(card, entries, index) {
+  const a = pip;
+  if (a.button) a.button.setAttribute('aria-expanded', 'false');
+  a.button = card.querySelector('.s20-pip-launch');
+  a.button.setAttribute('aria-expanded', 'true');
+  a.code = card.dataset.v9Code;
+  a.entries = entries;
+  a.index = index;
+  if (!entries.length) {
+    a.one = false;
+    const item = v7Item(a.code);
+    const excerpt = card.querySelector('.s19-reading-text');
+    a.reading.textContent = [item && item.title, excerpt ? excerpt.textContent : item && item.desc,
+      'В этом подразделе нет слов для заучивания.'].filter(Boolean).join('\n\n');
+    a.reading.scrollTop = 0;
+  }
+  a.heading.textContent = card.querySelector('.v11-section-name')?.textContent || 'Судак';
+  a.heading.append(a.count);
+  // Lesson, Learned and Arrange are bound to a specific source card.
+  const actions = window.SudakCardActions.create(card);
+  actions.append(a.freeze);
+  if (a.actions) a.actions.replaceWith(actions);
+  else a.toolbar.append(actions);
+  a.actions = actions;
+}
+
+function stepPip(direction) {
+  const a = pip;
+  if (!a || a.frozen) return;
+  const index = a.index + direction;
+  if (a.one && index >= 0 && index < a.entries.length) {
+    a.index = index;
+    renderPipPage();
+    return;
+  }
+  // Read the current order so an Arrange operation takes effect immediately.
+  const cards = pipCards();
+  const origin = cards.findIndex(card => card.dataset.v9Code === a.code);
+  if (origin < 0) return;
+  for (let offset = 1; offset <= cards.length; offset++) {
+    const card = cards[(origin + direction * offset + cards.length) % cards.length];
+    if (!card.querySelector('.s20-pip-launch')) continue;
+    const entries = pipEntries(card);
+    if (!entries.length) continue;
+    const first = a.one && direction < 0 ? entries.length - 1 : 0;
+    if (card === cards[origin]) a.index = first;
+    else selectPipCard(card, entries, first);
+    renderPipPage();
+    return;
+  }
+}
+
+function updatePipArrows(a, cards = pipCards()) {
+  const hasOther = cards.some(card => card.dataset.v9Code !== a.code &&
+    card.querySelector('.s20-pip-launch') && pipEntries(card).length);
+  a.prev.disabled = a.next.disabled = !hasOther && (!a.one || a.entries.length < 2);
+}
+
+function updatePipFrameWords(a) {
+  const start = a.one ? a.index : Math.floor(a.index / 5) * 5;
+  a.words = a.entries.slice(start, start + (a.one ? 1 : 5)).map(entry => studyPairedWord(entry.target, entry.ba));
+}
+
+function trackPipScroll(a) {
+  if (pip !== a || a.frozen || a.one || a.entries.length <= 5) return;
+  const box = a.list.getBoundingClientRect();
+  const selected = a.list.children[a.index].getBoundingClientRect();
+  // Preserve the selected word when returning from One until it scrolls out of view.
+  if (selected.bottom > box.top && selected.top < box.bottom) return;
+  const first = Array.prototype.findIndex.call(a.list.children, row => row.getBoundingClientRect().bottom > box.top + 1);
+  if (first < 0) return;
+  const previous = a.index;
+  a.index = first;
+  if (Math.floor(previous / 5) !== Math.floor(first / 5)) {
+    updatePipFrameWords(a);
+    schedulePipLayout();
+  }
+}
+
 function renderPipPage() {
   const a = pip;
-  const start = Math.min(a.page * 5, Math.max(0, a.entries.length - 5));
-  const page = a.entries.slice(start, start + 5);
-  a.words = page.map(entry => studyPairedWord(entry.target, entry.ba));
+  const start = a.one ? a.index : 0;
+  const page = a.one ? [a.entries[a.index]] : a.entries;
+  a.dialog.classList.toggle('sp-one', a.one);
+  a.full.setAttribute('aria-pressed', String(!a.one));
+  a.single.setAttribute('aria-pressed', String(a.one));
+  a.single.disabled = !a.entries.length;
+  updatePipArrows(a);
+  a.prev.title = a.one ? 'Предыдущее слово' : 'Предыдущая карточка';
+  a.next.title = a.one ? 'Следующее слово' : 'Следующая карточка';
+  a.prev.setAttribute('aria-label', a.prev.title);
+  a.next.setAttribute('aria-label', a.next.title);
+  a.count.textContent = a.code + (a.one ? ' · ' + (a.index + 1) + ' / ' + a.entries.length : '');
+  updatePipFrameWords(a);
   a.list.replaceChildren();
   page.forEach((entry, index) => {
     const row = document.createElement('li');
@@ -233,14 +330,15 @@ function renderPipPage() {
     row.append(number, copy);
     a.list.append(row);
   });
-  a.list.scrollTop = 0;
-  a.pager.hidden = a.entries.length <= 5;
-  a.prev.disabled = a.page === 0;
-  a.next.disabled = (a.page + 1) * 5 >= a.entries.length;
-  a.count.textContent = page.length ? (start + 1) + '–' + (start + page.length) + ' / ' + a.entries.length : '';
   a.list.hidden = !page.length;
   a.reading.hidden = !!page.length;
+  a.list.scrollTop = 0;
   layoutPip();
+  if (!a.one && a.index > 0) {
+    const row = a.list.children[a.index];
+    const bottom = row.getBoundingClientRect().bottom - a.list.getBoundingClientRect().bottom;
+    if (bottom > 0) a.list.scrollTop = bottom;
+  }
 }
 
 function pipPosition(key) {
@@ -328,7 +426,7 @@ function layoutPip() {
   a.video.style.top = outer.y + 'px';
   a.video.style.width = outer.width + 'px';
   a.video.style.height = outer.height + 'px';
-  a.controls.dataset.narrow = String(video.width < 200);
+  a.controls.dataset.narrow = String(video.width < 240);
   Object.assign(a.controls.style, {
     left: casing.left + 'px', top: casing.top + 'px',
     width: video.width + 'px', height: video.height + 'px', borderRadius: video.radius + 'px'
@@ -494,7 +592,7 @@ function bindPipFreeze(a) {
   return button;
 }
 
-function openPip(card, code, button) {
+function openPip(card) {
   if (pip) closePip(false);
   const dialog = document.createElement('dialog');
   dialog.id = 'sudak-pip';
@@ -503,23 +601,35 @@ function openPip(card, code, button) {
   dialog.setAttribute('aria-labelledby', 'sp-heading');
   dialog.innerHTML = '<div class="sp-video"></div><div class="sp-connector" aria-hidden="true"></div>' +
     '<section class="sp-study"><header class="sp-heading"><h2 id="sp-heading"></h2></header>' +
-    '<ol class="sp-words" aria-label="Слова подраздела"></ol><p class="sp-reading" hidden></p><nav class="sp-pager" aria-label="Группы слов" hidden></nav></section>' +
+    '<ol class="sp-words" aria-label="Слова подраздела" aria-live="polite"></ol><p class="sp-reading" hidden></p></section>' +
     '<div class="sp-settings" role="group" aria-label="Положение рамки видео" hidden></div>';
   const find = selector => dialog.querySelector(selector);
-  const a = pip = {dialog, code, button, page: 0, tick: 0, words: [], entries: v10Entries(code).filter(e => e.target && e.target.trim()),
+  const a = pip = {dialog, one: false, tick: 0, words: [],
     profile: CURP, video: find('.sp-video'), line: find('.sp-connector'), panel: find('.sp-study'), list: find('.sp-words'),
-    reading: find('.sp-reading'), pager: find('.sp-pager'), settings: find('.sp-settings'),
+    reading: find('.sp-reading'), heading: find('h2'), settings: find('.sp-settings'),
     topFrame: createPipWordFrame('sp-film'), cardFrame: createPipWordFrame('sp-card')};
-  const heading = find('h2');
-  heading.textContent = (card.querySelector('.v11-section-name') || {}).textContent || 'Судак';
-  const subtitle = document.createElement('small');
-  subtitle.textContent = code;
-  heading.append(subtitle);
+  a.count = document.createElement('small');
   a.controls = document.createElement('div');
   a.controls.className = 'sudak-video-controls sp-card-controls';
-  const actions = window.SudakCardActions.create(card);
-  actions.append(bindPipFreeze(a));
-  a.controls.append(actions);
+  a.toolbar = document.createElement('div');
+  a.toolbar.className = 'sp-toolbar';
+  const nav = document.createElement('nav');
+  nav.setAttribute('aria-label', 'Карточки и слова');
+  a.full = pipButton('full', 'Full list');
+  a.single = pipButton('one', 'One');
+  a.full.lang = a.single.lang = 'en';
+  a.prev = pipButton('previous', 'Предыдущая карточка', true);
+  a.next = pipButton('next', 'Следующая карточка', true);
+  a.full.onclick = () => { if (a.one) { a.one = false; renderPipPage(); } };
+  a.single.onclick = () => { if (!a.one) { a.one = true; renderPipPage(); } };
+  a.prev.onclick = () => stepPip(-1);
+  a.next.onclick = () => stepPip(1);
+  nav.append(a.prev, a.full, a.single, a.next);
+  a.toolbar.append(nav);
+  a.freeze = bindPipFreeze(a);
+  a.list.addEventListener('scroll', () => trackPipScroll(a), {passive: true});
+  selectPipCard(card, pipEntries(card), 0);
+  a.controls.append(a.toolbar);
   a.video.append(a.topFrame.svg, a.controls);
   a.panel.prepend(a.cardFrame.svg);
   a.align = pipButton('align','Подогнать рамку под видео', true, 'sp-tool');
@@ -527,25 +637,12 @@ function openPip(card, code, button) {
   a.align.onclick = () => togglePipSettings(a.settings.hidden);
   const close = pipButton('close','Вернуться в Судак', true, 'sp-tool');
   close.onclick = () => closePip(true);
-  find('.sp-heading').append(a.align, close);
-  a.prev = pipButton('previous','Предыдущие пять слов',true);
-  a.next = pipButton('next','Следующие пять слов',true);
-  a.prev.onclick = () => { if (a.page > 0) { a.page--; renderPipPage(); } };
-  a.next.onclick = () => { if ((a.page + 1) * 5 < a.entries.length) { a.page++; renderPipPage(); } };
-  a.count = document.createElement('span');
-  a.count.setAttribute('aria-live','polite');
-  a.pager.append(a.prev, a.count, a.next);
-  if (!a.entries.length) {
-    const item = v7Item(code);
-    const excerpt = card.querySelector('.s19-reading-text');
-    a.reading.textContent = [item && item.title, excerpt ? excerpt.textContent : item && item.desc, 'В этом подразделе нет слов для заучивания.'].filter(Boolean).join('\n\n');
-  }
+  a.toolbar.append(a.align, close);
   buildPipSettings(a);
   a.theme = document.querySelector('meta[name="theme-color"]');
   if (a.theme) { a.oldTheme = a.theme.content; a.theme.content = '#000000'; }
   document.body.append(dialog);
   document.documentElement.classList.add('sp-open');
-  button.setAttribute('aria-expanded','true');
   if (dialog.showModal) dialog.showModal();
   else { dialog.setAttribute('role','dialog'); dialog.setAttribute('open',''); }
   dialog.addEventListener('cancel', event => {
@@ -560,7 +657,7 @@ function openPip(card, code, button) {
     if (!a.settings.hidden) togglePipSettings(false); else closePip(true);
   });
   renderPipPage();
-  focusPip(close);
+  focusPip(a.full);
   if (window.ResizeObserver) {
     a.observer = new ResizeObserver(schedulePipLayout);
     a.observer.observe(a.panel);
@@ -594,25 +691,29 @@ function closePip(restore) {
 const drawBeforePip = renderAllN;
 renderAllN = function () {
   drawBeforePip();
-  const cards = Array.from(document.querySelectorAll('#allBox #sudakSortList > .v9-sort-card'));
+  const cards = pipCards();
   cards.forEach(pipControls);
   if (pip) syncPipCard(cards);
 };
-function syncPipCard(cards = Array.from(document.querySelectorAll('#allBox #sudakSortList > .v9-sort-card'))) {
+function syncPipCard(cards = pipCards()) {
   const a = pip;
   if (CURP !== a.profile || location.hash !== '#/all') { closePip(false); return; }
-  const card = cards.find(el => (el.dataset.apcode || el.dataset.v9Code) === a.code);
-  if (card) {
-    const launch = card.querySelector('.s20-pip-launch');
-    if (launch) { a.button = launch; launch.setAttribute('aria-expanded','true'); }
-  }
   if (a.frozen) { a.refreshAfterUnlock = true; return; }
   a.refreshAfterUnlock = false;
-  if (!card) { closePip(false); return; }
-  const entries = v10Entries(a.code).filter(e => e.target && e.target.trim());
-  if (entries.length === a.entries.length && entries.every((entry, i) => entry === a.entries[i])) return;
-  a.entries = entries;
-  a.page = Math.min(a.page, Math.max(0, Math.ceil(entries.length / 5) - 1));
+  const card = cards.find(el => el.dataset.v9Code === a.code);
+  const launch = card?.querySelector('.s20-pip-launch');
+  if (!launch) { closePip(false); return; }
+  const entries = pipEntries(card);
+  if (entries.length && entries.length === a.entries.length && entries.every((entry, i) => entry === a.entries[i])) {
+    a.button = launch;
+    launch.setAttribute('aria-expanded', 'true');
+    updatePipArrows(a, cards);
+    return;
+  }
+  const previous = a.entries[a.index];
+  const match = previous ? entries.findIndex(entry => entry.id === previous.id && entry.target === previous.target) : -1;
+  const index = match >= 0 ? match : clampPip(a.index, 0, Math.max(0, entries.length - 1));
+  selectPipCard(card, entries, index);
   renderPipPage();
 }
 window.addEventListener('hashchange', () => { if (pip && location.hash !== '#/all') closePip(false); });
