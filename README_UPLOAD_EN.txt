@@ -1,4 +1,4 @@
-STUDY v026 · SUDAK PIP · 7 DECEMBER 2026
+STUDY v027 · SUDAK PIP · 11 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -10,15 +10,15 @@ Open Français · notebook to see Bashkir alongside the French words and example
 The 42 lessons use the same codes and saved progress as before.
 
 SUDAK
-Open a YouTube video in picture-in-picture and return to Study. In Sudak,
-tap PiP on a subdivision to place its five words beneath the floating video.
-Each frame measures the current words to fit the lettering along its full
-outline. Selecting a new group or resizing the frame recalculates the repeats.
-Move the floating video aside and tap 화면 잠금 next to Arrange inside the video frame.
-Hold the same button continuously for three seconds to unlock it.
-Use the arrows for a longer list.
-The sliders icon adjusts the outline if you have moved or resized the video.
-Tap the cross inside the study card to return to the same place in Sudak.
+Open a video in picture-in-picture, return to Study and tap PiP on a Sudak card.
+Move the floating video aside to reach all the controls inside its frame.
+Full list shows all the words on the current card. Scroll to see a long list.
+Use the right and left arrows to move between word cards in Sudak order.
+One shows a single word with its translations. The arrows now move one word
+at a time, continuing into the next or previous card. They skip reading-only
+cards and wrap around at either end. Full list brings you back to the same word.
+Tap 화면 잠금 next to Arrange to lock the screen. Hold it for three seconds to unlock.
+Use the sliders icon to fit the frame to your video. Tap the cross to return to Sudak.
 Hold Open chapter, Open lesson or Open assignment for five seconds to open the source.
 Hold Learned for three seconds to mark a card as learned. Repeat to restore its colors.
 Hold Arrange for three seconds, then tap a position to move that card in Sudak.
