@@ -3,11 +3,14 @@ import json
 from pathlib import Path
 
 from .answer_embed import embed_answers
+from .weekly_navigation import embed_navigation
 
 SOURCE = Path(__file__).resolve().parent
 SCRIPTS = ("sudak-answer-input.js", "sudak-crossword-engine.js", "sudak-glass.js", "sudak-crossword.js",
-           "sudak-expertology.js", "sudak-widgets.js", "sudak-integration.js")
-STYLES = ("sudak-glass.css", "sudak-crossword.css", "sudak-expertology.css", "sudak-widgets.css")
+           "sudak-expertology.js", "sudak-widgets.js", "weekly-plan.js", "weekly-export.js",
+           "weekly-checking.js", "weekly-packs.js", "weekly-habits.js", "sudak-integration.js")
+STYLES = ("sudak-glass.css", "sudak-crossword.css", "sudak-expertology.css", "sudak-widgets.css",
+          "weekly-navigation.css", "weekly-packs.css", "weekly-checking.css", "weekly-habits.css")
 
 
 def embed_block(html, content, start, end, anchor):
@@ -34,6 +37,11 @@ def embed_wallpaper(html):
 def embed_sudak(html):
     html = embed_wallpaper(html)
     html = embed_answers(html)
+    html = embed_navigation(html)
+    # Limit all Sudak consumers, including PiP, widgets and games, to the same days.
+    html = html.replace("if(!rocketOn(it.c))return;", "if(!StudyWeek.visible(it.c))return;")
+    html = html.replace("v7Selected().filter(function(it){return !it.guide&&STORIES[it.code]&&!(PACKS[it.code]||[]).length;})",
+                        "StudyWeek.reading()")
     # Direct position selection uses the same commit and inactive-card ordering as drag and arrows.
     html = html.replace("window.StudyBoxOrder={saved:saved,ordered:ordered};",
                         "window.StudyBoxOrder={saved:saved,ordered:ordered,move:move};")
@@ -45,15 +53,17 @@ def embed_sudak(html):
                       "v020-sudak-pip-2026-11-29", "v021-sudak-pip-2026-11-29",
                       "v022-sudak-pip-2026-11-29", "v023-sudak-2026-11-30",
                       "v024-sudak-2026-11-30", "v025-french-bashkir-2026-12-01",
-                      "v026-sudak-pip-2026-12-07"):
-        html = html.replace(old_build, "v027-sudak-pip-2026-12-11")
+                      "v026-sudak-pip-2026-12-07",
+                      "v027-sudak-pip-2026-12-11"):
+        html = html.replace(old_build, "v028-weekly-packs-2026-12-13")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
                       "Study v022 · Sudak PiP · 29.11.2026", "Study v023 · Sudak · 30.11.2026",
                       "Study v024 · Sudak · 30.11.2026", "Study v025 · Français / Башҡортса · 01.12.2026",
-                      "Study v026 · Sudak PiP · 07.12.2026"):
-        html = html.replace(old_label, "Study v027 · Sudak PiP · 11.12.2026")
+                      "Study v026 · Sudak PiP · 07.12.2026",
+                      "Study v027 · Sudak PiP · 11.12.2026"):
+        html = html.replace(old_label, "Study v028 · Weekly Packs · 13.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

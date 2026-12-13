@@ -276,7 +276,7 @@
     SudakWidgets.mount(panel, crosswordEntries);
     var launch = document.createElement('button');
     launch.type = 'button';
-    panel.appendChild(launch);
+    StudyWeek.mountSudak(panel, launch);
     SudakCrossword.mount(launch, {
       getEntries: crosswordEntries,
       storageKey: 'study.sudak.crossword.v1.' + (CURP || 'guest')
