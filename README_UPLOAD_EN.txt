@@ -1,9 +1,32 @@
-STUDY v027 · SUDAK PIP · 11 DECEMBER 2026
+STUDY v028 · WEEKLY PACKS · 13 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
 https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existing profile
 and progress keys. Open the updated app online once before using it without a connection.
+
+WEEKLY PACKS
+Tap the rocket beside a lesson in Menu. Choose one or several dates and tap Готово.
+Each tile shows the lessons and word count for that date. Tap a date again to
+remove the assignment. On Sunday the planner starts on the following Monday.
+The arrows change weeks. Tap the date range to return to the current week.
+Packs keeps the filled days in calendar order. Tap an empty date or the plus
+on a filled day to search for more lessons. Tap a lesson to change its dates.
+Assignments use local calendar dates and follow the current profile.
+Existing Rocket selections remain available in Rocket.
+
+Hold JSON для ChatGPT for three seconds on each filled day to download its file.
+Attach the file to ChatGPT. It includes the day's material, the selected readings
+and a Russian prompt for an educational story to listen to in Speechify.
+The download is local. No information is sent to ChatGPT automatically.
+
+Sudak shows today's plan. Hold Другие дни for three seconds to include other
+dates on this device until the day changes. Select Только сегодня to reset.
+The same lesson appears only once in the combined list. The schedule is unchanged.
+Hold Checking for three seconds to practice all the visible words in random order.
+You can resume an unfinished round on this device with the same date and lesson set,
+repeat mistakes or start again. Reading-only cards have no questions.
+Habits shows the plan, daily workload, lesson completion and the latest Checking score.
 
 FRENCH
 Open Français · notebook to see Bashkir alongside the French words and examples.
@@ -26,7 +49,7 @@ Tap white 初, yellow 固, red 習 or green 憶 to change a Word Pack’s stage 
 When a stage is selected, the other four controls turn gray.
 Hold the × for two seconds to clear the mark. Releasing early cancels the reset.
 Tap 璃 to open a pack on a black glass screen. Tap it again to return to Sudak.
-Hold 십자말풀이 for two seconds to open the crossword for the current Sudak list.
+Expand Кроссворд above Checking. Hold 십자말풀이 for two seconds to open the crossword for the current Sudak list.
 The crossword sits below a stationary frame for YouTube PiP. The frame holds
 the crossword controls. Hold Refresh for three seconds to add words from the
 current cards and keep matching answers. Hold Erase for five seconds to clear
@@ -46,11 +69,11 @@ accept Russian keyboard equivalents. Lessons continue to display the original
 spellings.
 
 EXPERTOLOGY
-Select a chapter or a study pack in Rocket. Sudak uses the terms and explanations
+Schedule a chapter or study pack in Packs. Sudak uses the terms and explanations
 from that selection. Reading-only chapters and case guides link to their source.
 
 WALKMAN WALLPAPERS
-In W, select either Sony Walkman template. Choose one or two body blocks, then
+In Cloud > W · Wallpapers, select a Sony Walkman template. Choose one or two body blocks, then
 optionally add five words on either side of the clock. Review the full-size image
 before saving it for the Lock Screen.
 
@@ -58,7 +81,7 @@ IPHONE WIDGETS
 In Sudak, open Виджеты iPhone. The iScreen tab creates a picture to import
 into a photo widget. The Scriptable tab provides the script and copies the
 current set of words for import into Scriptable. Import the set again after
-changing the Rocket selection.
+changing the visible Sudak selection.
 
 FLAT PACKAGE
 All app and course files are at the root of the ZIP. For manual upload, extract

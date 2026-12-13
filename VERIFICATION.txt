@@ -1,6 +1,6 @@
-STUDY v027 · SUDAK PIP · 11 DECEMBER 2026
+STUDY v028 · WEEKLY PACKS · 13 DECEMBER 2026
 
 The release manifest lists the SHA-256 digest of each app, course and supporting
 file in the flat archive. The HTML and service worker
-identify this release as v027-sudak-pip-2026-12-11. The worker uses a new offline
+identify this release as v028-weekly-packs-2026-12-13. The worker uses a new offline
 cache for this revision. Profile progress is stored separately.
