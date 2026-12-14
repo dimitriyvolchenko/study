@@ -14,6 +14,12 @@ def embed_motion(page):
             raise ValueError("Unexpected Study sort markup: " + old[:65])
         html = html.replace(old, new, 1)
 
+    # Moving the dragged row can detach its handle and lose pointer capture.
+    # Reacquire it after insertBefore so the release still commits the order,
+    # and a cancelled gesture still restores the previous arrangement.
+    replace("handle.onpointermove=function(e){if(!v7NavDrag)return;e.preventDefault();v7ReorderAt(e.clientX,e.clientY);};",
+            "handle.onpointermove=function(e){if(!v7NavDrag)return;e.preventDefault();v7ReorderAt(e.clientX,e.clientY);try{handle.setPointerCapture(e.pointerId);}catch(x){}};")
+
     # autoSave persists locally. Reordering already moved the live card, so
     # there's no reason to reattach every tab or reapply the selected photo.
     replace(" save();v7ApplyPrefs();autoSave();", """ if(key!=='sudakBoxOrder'&&key!=='rocketBoxOrder')v7ApplyPrefs();
