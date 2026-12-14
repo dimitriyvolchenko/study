@@ -1,4 +1,4 @@
-STUDY v034 · SHARED GRADES · 14 DECEMBER 2026
+STUDY v035 · LEARNT AND BADGES · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -18,10 +18,21 @@ STUDY LEVELS
 Menu and Sudak share Read, Review, Learn and Got it. Hold Clear for two
 seconds to reset a level. For conflicting old marks the newest change wins.
 A block moves to Learnt when every graded lesson in it reaches Got it.
-Open Learnt and tap Restore to show the block again with all marks intact.
+Find Learnt at the end of the course, below your active blocks. Expand it to
+see the original cards and all their controls. Tap Restore below the review
+button to return the block to its usual place with every mark intact.
 To file it again, tap Back to Learnt. A new mark resumes automatic filing.
 When a course has fewer than three unfinished lessons, a soft red outline
 and a remaining count in Menu indicate that more material is needed.
+
+SUDAK BADGE
+The app icon counts the distinct lessons in Sudak, including any extra
+days in view. An empty plan clears the badge. Opening or returning to
+Study updates the count after a date change. A closed app cannot update
+its badge by itself at midnight.
+On iPhone launch Study from the Home Screen. Under Cloud > Sudak badge,
+tap Enable badge if offered. Allow notifications and check that badges
+are enabled for Study in iPhone Settings. No push subscription is required.
 
 WEEKLY PACKS
 On Sunday the planner starts on the following Monday.
