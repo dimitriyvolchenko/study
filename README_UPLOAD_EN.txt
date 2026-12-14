@@ -1,4 +1,4 @@
-STUDY v029 · SUDAK MENU · 14 DECEMBER 2026
+STUDY v030 · VISUAL PACKS · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -10,6 +10,8 @@ Tap the rocket beside a lesson in Menu. Choose one or several dates and tap Done
 Each tile shows the lessons and word count for that date. Tap a date again to
 remove the assignment. On Sunday the planner starts on the following Monday.
 The arrows change weeks. Tap the date range to return to the current week.
+The week shows each day's section pictures and word count. The same picture
+and colour follow a section into the day list, the lesson picker and Other days.
 Packs keeps the filled days in calendar order. Tap an empty date or the plus
 on a filled day to search for more lessons. Tap a lesson to change its dates.
 Assignments use local calendar dates and follow the current profile.
@@ -48,7 +50,7 @@ Hold Open chapter, Open lesson or Open assignment for five seconds to open the s
 Hold Learned for three seconds to mark a card as learned. Repeat to restore its colors.
 Hold Arrange for three seconds, then tap a position to move that card in Sudak.
 Use the illustrated buttons to mark your stage. Read (book), Review (pencil),
-Drill (cards) and Got it (medal) keep the same four saved stages.
+Learn (cards) and Got it (medal) keep the same four saved stages.
 When a stage is selected, the other four controls turn gray.
 Hold Clear (eraser) for two seconds to clear the mark. Releasing early cancels the reset.
 Tap Glass to open a pack on a black glass screen. Tap it again to return to Sudak.
@@ -81,7 +83,7 @@ optionally add five words on either side of the clock. Review the full-size imag
 before saving it for the Lock Screen.
 
 IPHONE WIDGETS
-In Sudak, open iPhone widgets. The iScreen tab creates a picture to import
+In Cloud, open iPhone widgets. The iScreen tab creates a picture to import
 into a photo widget. The Scriptable tab provides the script and copies the
 current set of words for import into Scriptable. Import the set again after
 changing the visible Sudak selection.
