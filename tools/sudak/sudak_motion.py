@@ -2,8 +2,8 @@
 
 
 def embed_motion(page):
-    start = page.index("function v7SetPref(key,value){")
-    end = page.index("/* Study v010", start)
+    start = page.index("function isHabitsPage(hash){")
+    end = page.index("/* Study v011", start)
     html = page[start:end]
 
     def replace(old, new):
@@ -28,6 +28,63 @@ mergeProgress=function(remote){
  var previous=v7VisualPrefs(),n=v7BaseMerge(remote);
  if(previous!==v7VisualPrefs())v7ApplyPrefs();""")
 
+    # Retain the decoded image across genuine data refreshes. In particular, a
+    # Cloud photo should not briefly switch to the stock image on every redraw.
+    replace(""" v7BaseAllN();
+ var box=document.getElementById('allBox'),img=box&&box.querySelector('.palace .ph img');if(img){img.id='sudakPhoto';v7ApplyPhoto();}""",
+            """ var photo=document.getElementById('sudakPhoto');
+ v7BaseAllN();
+ var box=document.getElementById('allBox'),img=box&&box.querySelector('.palace .ph img');
+ if(img){
+  if(photo)img.replaceWith(photo);else img.id='sudakPhoto';
+  v7ApplyPhoto();
+ }""")
+    replace("""function v7ApplyPhoto(){
+ var img=document.getElementById('sudakPhoto');if(!img)return;""",
+            """function v7SetPhoto(img,src,name){
+ if(img.getAttribute('src')!==src)img.src=src;
+ if(img.alt!==name)img.alt=name;
+ img.removeAttribute('title');
+}
+function v7ApplyPhoto(){
+ var img=document.getElementById('sudakPhoto');if(!img)return;""")
+    replace('img.src=p.src;img.alt=p.name;return;', 'v7SetPhoto(img,p.src,p.name);return;')
+    replace("img.src=IMG.sudak;img.alt='Sudak';return;", "v7SetPhoto(img,IMG.sudak,'Sudak');return;")
+    replace("img.src=IMG.sudak;img.alt='Set up the same Cloud repository to load your selected photo';",
+            "v7SetPhoto(img,IMG.sudak,'Set up the same Cloud repository to load your selected photo');")
+    replace("cur.src=src;cur.alt=sel.name||'Sudak';", "v7SetPhoto(cur,src,sel.name||'Sudak');")
+    replace("v7SetPref('sudakPhoto',value);v7ApplyPhoto();v7RenderGallery();",
+            "v7SetPref('sudakPhoto',value);v7RenderGallery();")
+
+    # The merge engine replaces syncOps with the union of local and remote
+    # fields. Acknowledging a save can advance timestamps or reorder keys even
+    # if no values changed. Repaint only for actual incoming changes, including
+    # tombstones. All writes, read-back checks and dirty-key handling stay put.
+    replace("function v10RenderSyncResult(){", """function v10MergeChanged(remote){
+ var previous=state.syncOps||{};
+ mergeProgress(remote);
+ var current=state.syncOps||{};
+ return Object.keys(current).some(function(key){
+  var a=previous[key],b=current[key];
+  return !ProgressSync.same(a&&a.v,b&&b.v);
+ });
+}
+function v10RenderSyncResult(){""")
+    replace("mergeProgress(JSON.parse(e.newValue));if(location.hash==='#/all')v10RenderSyncResult();else renderAll();",
+            "if(v10MergeChanged(JSON.parse(e.newValue)))v10RenderSyncResult();")
+    replace("var before=JSON.stringify(ProgressSync.project(state));captureProgress();v10ProtectPending(result.data);mergeProgress(result.data);",
+            "captureProgress();v10ProtectPending(result.data);var changed=v10MergeChanged(result.data);")
+    replace("if(before!==JSON.stringify(ProgressSync.project(state)))v10RenderSyncResult();",
+            "if(changed)v10RenderSyncResult();")
+    replace("var wait=v10PullPromise||Promise.resolve(),sentOps=null,written=false;",
+            "var wait=v10PullPromise||Promise.resolve(),sentOps=null,written=false,changed=false;")
+    replace("v10ProtectPending(prev.data);mergeProgress(prev.data);",
+            "v10ProtectPending(prev.data);changed=v10MergeChanged(prev.data)||changed;")
+    replace("v10ProtectPending(verified.data,sentOps);mergeProgress(verified.data);",
+            "v10ProtectPending(verified.data,sentOps);changed=v10MergeChanged(verified.data)||changed;")
+    replace("v10SyncError='';v10RenderSyncResult();v10UpdateSyncUI(msg,",
+            "v10SyncError='';if(changed||v10DeferredRender)v10RenderSyncResult();v10UpdateSyncUI(msg,")
+
     # Keep the natural (preference-free) order for cards that are absent
     # in a remote device's saved list, including a cleared preference.
     replace("  info=ordered(info,'sudak',function(x){return x.code;});",
@@ -43,8 +100,6 @@ mergeProgress=function(remote){
     replace("Drag ☰ to reorder; arrows also work.", "Drag or tap ↑ ↓ · 끌거나 ↑ ↓ 누르기")
     replace("Drag ☰ or use ↑ ↓ to rearrange Sudak Word Pack boxes. Rocket order stays independent.",
             "Drag ☰ or tap ↑ ↓ to reorder · ☰를 끌거나 ↑ ↓를 눌러 순서 변경")
-    replace('Drag ☰ or use ↑ ↓ to rearrange Rocket boxes. Your Sudak order stays independent. <span class="ko">순서 변경</span>',
-            'Drag ☰ or tap ↑ ↓ to reorder Rocket only. <span class="ko" lang="ko">☰를 끌거나 ↑ ↓를 눌러 로켓 순서만 변경</span>')
     replace("""Drag '+c+' to change position" title="Drag to rearrange" aria-roledescription="drag handle""",
             """Drag '+c+' to change position · '+c+' 끌어서 이동" title="Drag to rearrange · 끌어서 순서 변경" aria-roledescription="drag handle · 드래그 핸들""")
     replace("""Move '+c+' up">↑""", """Move '+c+' up · '+c+' 위로 이동">↑""")

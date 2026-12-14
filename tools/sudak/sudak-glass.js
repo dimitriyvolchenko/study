@@ -170,10 +170,10 @@
 
   function enhance(box, applyGrade) {
     if (!box) return;
-    var cards = Array.from(box.querySelectorAll('.apack[data-apcode]'));
+    var cards = Array.from(box.querySelectorAll('.apack[data-apcode], .v9-story-only[data-v9-code]'));
     cards.forEach(function (card) {
       var row = card.querySelector('.word-stage-marks');
-      if (!row || row.querySelector('.sudak-glass-toggle')) return;
+      if (!row || row.classList.contains('sg-grade-row')) return;
       row.classList.add('sg-grade-row');
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', 'Learning stage · 학습 단계');
@@ -183,8 +183,13 @@
         if (!Object.prototype.hasOwnProperty.call(grades, stage)) return;
         drawButton(button, stage);
         if (!stage) bindHold(button, 2000, applyGrade);
+        else button.onclick = function () { applyGrade(button); };
       });
       updateGrade(row, selected ? selected.getAttribute('data-word-stage') : '');
+      if (card.classList.contains('v9-story-only')) {
+        row.style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';
+        return;
+      }
       var button = document.createElement('button');
       button.className = 'word-stage-btn sudak-glass-toggle';
       button.type = 'button';
@@ -343,5 +348,5 @@
   }
 
   window.addEventListener('hashchange', function () { if (active && location.hash !== '#/all') close(false); });
-  window.SudakGlass = {enhance: enhance, updateGrade: updateGrade, paintMarker: paintMarker, bindHold: bindHold, close: function () { close(true); }};
+  window.SudakGlass = {enhance: enhance, drawButton: drawButton, updateGrade: updateGrade, paintMarker: paintMarker, bindHold: bindHold, close: function () { close(true); }};
 })();

@@ -1,4 +1,4 @@
-/* The dated plan uses the same per-lesson, per-date records as Rocket and Habits.
+/* The dated plan uses the same per-lesson, per-date records as Habits.
    Working on another day's material must not schedule it again for today. */
 (() => {
   'use strict';
@@ -85,9 +85,8 @@
     return ALL.filter(it => visible(it.code) && !(PACKS[it.code] || []).length &&
       !studyExpertReading(it.sec, {c:it.code, guide:it.guide}));
   }
-  // Each lesson can be pinned, follow its schedule or be explicitly excluded.
-  // The queue choice must never cancel an assignment or erase a completion.
-  const pinned = rocketOn;
+  // Keep legacy pins and exclusions intact for sync. Only real pack dates
+  // determine the state of a rocket button in Menu.
   const scheduled = new Map();
   function lessonDates(code) {
     return Object.values(state.rocketDays || {})
@@ -98,7 +97,7 @@
     checkDate();
     scheduled.clear();
     for (const r of Object.values(state.rocketDays || {})) {
-      if (!r?.selected || r.day < clock) continue;
+      if (!r?.selected || r.day < clock || !validDay(r.day)) continue;
       if (!scheduled.has(r.code)) scheduled.set(r.code, []);
       scheduled.get(r.code).push(r.day);
     }
@@ -107,9 +106,9 @@
   const originalRebuild = rebuild;
   rebuild = function () { originalRebuild(); indexSchedule(); };
   indexSchedule();
-  rocketOn = code => !state.rockets?.[code]?.excluded && (pinned(code) || scheduled.has(code));
+  rocketOn = code => scheduled.has(code);
   v7RecordMark = function (code, old, mark) {
-    // A grade belongs to today's pack, even when the lesson is out of Rocket.
+    // A grade belongs to today's pack only.
     const row = v7Record(code,todayISO());
     if (!row?.selected) return;
     row.mark = mark || null;
@@ -148,28 +147,21 @@
     savePlan(rows);
     return true;
   }
-  function writeRocket(code, on, excluded) {
-    // Old "on: false" rows only removed a pin. Store an explicit exclusion
-    // in the same timestamped sync record so other devices see that choice.
-    state.rockets = state.rockets || {};
-    state.rockets[code] = {on, excluded, day:todayISO(), base:markOf(code), t:nextProgressTime()};
-    autoSave();
-  }
-  function setInRocket(code, on) {
-    if (typeof on !== 'boolean' || !v7Item(code)) return false;
-    indexSchedule();
-    if (rocketOn(code) === on) return false;
-    writeRocket(code, on && !scheduled.has(code), !on);
+  // One timestamp and one saved snapshot. Never delete the completion
+  // details or write tombstones for dates that no longer match the plan.
+  function removeDates(code, dates) {
+    const item=v7Item(code);
+    if (!item || !Array.isArray(dates) || !dates.length ||
+        dates.some(day=>!validDay(day) || !selected(code,day))) return false;
+    const t=nextProgressTime();
+    savePlan([...new Set(dates)].map(day=>planRow(item,day,false,t)));
     return true;
-  }
-  function pin(code) {
-    if (v7Item(code)) writeRocket(code, !pinned(code), false);
   }
   bindRockets = function (root) {
     root.querySelectorAll('[data-rocket]').forEach(button => {
       const code = button.dataset.rocket;
       button.setAttribute('aria-haspopup','dialog');
-      button.title = 'Manage Rocket and dates · 로켓 및 날짜 관리';
+      button.title = 'Manage dates in Packs · 팩 일정 관리';
       button.setAttribute('aria-label',code+' · '+button.title);
       button.onclick = () => StudyWeek.openRocket(code, button);
       const row = button.closest('.row');
@@ -177,8 +169,8 @@
       const dates = scheduled.get(code) || [];
       const today = v7Record(code,todayISO());
       let info = row.querySelector('.rocket-row-day');
-      // The original row template only renders these controls for Rocket members.
-      // Keep the plan visible and the reading action available after removal.
+      // Some lesson templates omit the date row. Keep the same badge and
+      // reading action in those sections as well.
       if (!info && dates.length) {
         info = document.createElement('div');
         info.className = 'rocket-row-day';
@@ -193,33 +185,19 @@
       }
       if (!info) return;
       const done = today?.selected && today.done ? '✓ ' : '';
-      const outside = !rocketOn(code);
-      info.querySelector('small').innerHTML = dates.length ?
-        pair(done + (outside ? 'Packs · ' : '') + dates.map(tiny).join(' · '),
-          (outside ? '팩 · ' : '') + dates.map(ko.tiny).join(' · ')) :
-        pair('Pinned in Rocket', '로켓에 고정됨');
+      info.querySelector('small').innerHTML = dates.map(date => {
+        const prefix = date === todayISO() ? done : '';
+        const year = date.slice(0,4);
+        const same = year === clock.slice(0,4);
+        return '<span data-pack-date="'+date+'">'+
+          pair(prefix+dayName(date)+' · '+stamp(date)+(same?'':' '+year),
+            ko.dayName(date)+' · '+(same?'':year+'년 ')+ko.stamp(date))+'</span>';
+      }).join('');
       const add = info.querySelector('[data-plan-today]');
       if (add) add.innerHTML = pair('+ Today','오늘 추가');
       const read = info.querySelector('[data-guide-done]');
       if (read) read.innerHTML = done ? pair('Undo read','읽음 취소') : pair('✓ Read today','오늘 읽음');
     });
-  };
-  const drawRocket = renderRocket;
-  renderRocket = function () {
-    drawRocket();
-    const root = document.getElementById('rocketList');
-    const refreshAll = root?.querySelector('#rocketRefreshAll');
-    if (refreshAll) refreshAll.innerHTML = pair('Refresh all for today','오늘 목록에 모두 추가');
-    root?.querySelectorAll('[data-refresh-rocket]').forEach(button => {
-      button.innerHTML = pair('Refresh','오늘 목록에 추가');
-    });
-    const caption = root?.querySelector('.v10-queue-tools p');
-    if (caption) caption.innerHTML = pair(
-      'Tap 🚀 to change dates or remove a lesson from Rocket. Refresh adds lessons to today’s plan.',
-      '🚀를 눌러 날짜를 바꾸거나 로켓에서 수업을 빼세요. 새로고침하면 오늘 계획에 수업이 추가됩니다.');
-    const empty = root?.querySelector(':scope > .tip');
-    if (empty) empty.innerHTML = pair('In Menu, tap 🚀 beside a lesson to choose days in Packs.',
-      '메뉴에서 수업 옆의 🚀를 눌러 팩에 넣을 요일을 선택하세요.');
   };
   function showDate(date) {
     week(date);
@@ -228,5 +206,5 @@
     go('#/packs');
   }
   window.StudyWeek = {pair,ko,shift,stamp,short,weekday,dayName,tiny,wordCount,packCount,size,count,selected,week,
-    codesOn,datesVisible,visible,reading,extras,saveExtras,assign,moveLesson,lessonDates,setInRocket,pin,pinned,showDate};
+    codesOn,datesVisible,visible,reading,extras,saveExtras,assign,moveLesson,lessonDates,removeDates,showDate};
 })();

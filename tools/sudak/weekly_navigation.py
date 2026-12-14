@@ -1,7 +1,7 @@
 """Upgrade the offline shell, keeping the wallpaper studio and Habits in Cloud."""
 
 
-def embed_navigation(html):
+def _legacy_navigation(html):
     if 'id="cloudHabits"' in html:
         return html
     if 'id="cloudWallpapers"' in html:
@@ -225,3 +225,131 @@ def _cloud_habits(html):
           'No lessons planned here for this day.<small class="wh-ko" lang="ko">이날 이 섹션에 계획한 수업이 없습니다.</small></p>')
     boundary = html.index('function isHabitsPage(hash){')
     return ''.join((prefix, html[:boundary], content, html[boundary:]))
+
+
+def embed_navigation(html):
+    """Retire the stand-alone Rocket queue. Keep schedules and synced history."""
+    html = _legacy_navigation(html)
+    # The builder re-inlines pwa.css before every run, including repeat builds.
+    start = html.index('<style id="pwa-inline">')
+    end = html.index('</style>', start)
+    styles = html[start:end].replace('from the long Menu page to Rocket.', 'from the long Menu page to a short page.')
+    styles = styles.replace('.rocket-picked{padding:6px 0 18px;margin-bottom:20px;border-bottom:2px dashed var(--edge)}', '')
+    styles = ''.join(line for line in styles.splitlines(True) if not line.startswith('#rocketCount{'))
+    html = html[:start] + styles + html[end:]
+    if 'id="tabRocket"' not in html:
+        return html
+
+    # Exclude large inline images, packages and lesson templates from the edits.
+    head = html.index('#rocketMeal{')
+    styles = html.index('<style id="sudak-styles">', head)
+    start = html.index('<div class="kbg"', styles)
+    lessons = html.index('<script type="text/plain" data-tpl-src=', start)
+    script = html.index('function isHabitsPage(hash){', lessons)
+    prefix, media, content = html[:head], html[styles:start], html[lessons:script]
+    html = html[head:styles] + html[start:lessons] + html[script:]
+
+    def patch(old, new):
+        nonlocal html
+        if html.count(old) != 1:
+            raise ValueError("Unexpected Study navigation shell: " + old[:80])
+        html = html.replace(old, new, 1)
+
+    def remove(start, end='\n'):
+        nonlocal html
+        first = html.index(start)
+        last = html.index(end, first)
+        html = html[:first] + html[last + (end == '\n'):]
+
+    # The existing order filter drops obsolete routes and appends missing tabs.
+    # Never write this normalization back over another device's profile.
+    remove('  <button class="tab" data-tab="#/rocket"')
+    remove('  <section class="screen" id="scr-rocket"')
+    remove('        <div id="rocketMeal">')
+    patch("'#/packs', '#/rocket', '#/sync'", "'#/packs', '#/sync'")
+    patch("'#/rocket':'Rocket',", "")
+    patch('  if(h==="#/marks"){h="#/sync";', '''  if(h==="#/rocket"){
+    h="#/packs";v7UserNavigated=true;
+    history.replaceState(null,"",location.pathname+location.search+h);
+  }
+  if(h==="#/marks"){h="#/sync";''')
+    remove('  } else if(h==="#/rocket"){', '  } else if(isHabitsPage(h)){')
+    patch('aria-label="Select stage for Rocket"', 'aria-label="Choose dates in Packs · 팩 날짜 선택"')
+    patch('No word list. Open in Rocket. · 단어 목록이 없습니다. 로켓에서 여세요.',
+          'No word list. Open in Menu. · 단어 목록이 없습니다. 메뉴에서 여세요.')
+    patch('🚀</span><span class="hb-gt">Rocket</span><span class="ko" lang="ko">로켓</span>',
+          '📦</span><span class="hb-gt">Packs</span><span class="ko" lang="ko">팩</span>')
+    patch("v7OpenDialog('Rocket · 로켓 · '+day", "v7OpenDialog('Packs · 팩 · '+day")
+
+    # weekly-plan.js supplies the schedule-based selection and the date picker.
+    # Older queue pins stay in stored profiles but cannot re-create dated plans.
+    remove('function rocketOn(code){')
+    remove('function bindRockets(root){')
+    patch('function rocketButton(code){', 'var rocketOn,bindRockets;\nfunction rocketButton(code){')
+    remove('function renderRocket(){', 'function switchFamilyProfile(')
+    remove(" if(typeof navigator.setAppBadge==='function'&&typeof Notification", '\n}\n\nvar curSec')
+    patch('\n}\n\nvar curSec = null;', ''' // Clear any remaining home-screen count from earlier installations.
+ try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(function(){});}catch(e){}
+}
+
+var curSec = null;''')
+    patch('renderRing();renderRocket();updateRocketBadge();', 'renderRing();')
+    patch('v10DeferredRender=true;updateRocketBadge();refreshSaveMark();',
+          'v10DeferredRender=true;refreshSaveMark();')
+    patch('explicit Rocket queue, dated reversible goals', 'dated reversible goals')
+    remove('function v7Day(ts){')
+    remove('function v7Selected(){')
+    remove('function v7MigrateQueue(){', 'function v7PlanToday(code){')
+    remove('function v7Counts(){', 'function v7Circle(')
+    remove('bindRockets=function(root){')
+    remove('updateRocketBadge=function(){', 'function v7TabOrder(){')
+    remove(" if(box){var tip=box.querySelector('.lv-sign p');", '  // Explicitly selected Nintendo')
+    patch('  // Explicitly selected Nintendo', ' if(box){\n  // Explicitly selected Nintendo')
+    patch('renderAll=function(){v7MigrateQueue();v7ApplyPrefs();v7BaseRenderAll();v7RenderMeal();',
+          'renderAll=function(){v7ApplyPrefs();v7BaseRenderAll();')
+    remove('var v7BaseRenderHome=renderHome;', 'var v7BaseRoute=route;')
+    patch(' v7MigrateQueue();v7ApplyPrefs();v7RenderNav();', ' v7ApplyPrefs();v7RenderNav();')
+    patch(",note=document.createElement('p');cloud.insertBefore(", ";cloud.insertBefore(")
+    remove(" note.className='v7-hint';note.textContent='Rocket badge:")
+    remove(" cloud.insertBefore(note,document.getElementById('navOrderPanel').nextSibling);")
+    remove(' var oldRocket=renderRocket;', ' var oldSudak=renderAllN;')
+    remove('function v10RefreshQueue(code){', 'var v10OldRow=rowHTML;')
+    remove('var v10OldHome=renderHome;', 'var v10OldPack=apackHTML;')
+    patch("var KEYS={rocket:'rocketBoxOrder',sudak:'sudakBoxOrder'};", "var KEYS={sudak:'sudakBoxOrder'};")
+    patch("which==='rocket'?'rocketList':'allBox'", "'allBox'")
+    patch("independently ordered Rocket and Sudak cards.", "per-profile Sudak card order.")
+    patch("It never changes rocket selection,", "It never changes dates,")
+    remove('#rocketMeal{', '.v7-hint{')
+    remove('#rocketList .v9-sort-card{', '#allBox .v9-sort-card.apack{')
+    remove('.tile.v10-rocket-active .dish{', '.v10-etym-list{')
+    remove('.v9-sort-card.v10-rocket-active{')
+    patch('.v10-queue-tools{padding:9px}', '')
+    patch('.meal-heading h3{font-size:16px}.meal-heading img{width:62px;height:62px;flex-basis:62px}', '')
+    patch('independently arranged Rocket and Sudak cards.', 'reorderable Sudak cards.')
+
+    # Compare the actual route, not the highlighted tab. Menu and Cloud remain
+    # valid destinations from section, Habits, wallpaper and widget pages.
+    # Packs handles the day-to-week shortcut in its own capture-phase listener.
+    patch('  t.onclick = function(){ go(t.getAttribute("data-tab")); };',
+          '''  t.onclick = function(){
+    var next=t.getAttribute("data-tab");
+    if(next===(location.hash||"#/") && t.classList.contains("on")){
+      v7UserNavigated=true;return;
+    }
+    go(next);
+  };''')
+    patch('''function(s){ s.classList.remove("on"); });
+  $("#scr-"+id).classList.add("on");''', '''function(s){
+    s.classList.toggle("on",s.id==="scr-"+id);
+  });''')
+    patch('  if((location.hash||"") === "#/all") renderAllN();',
+          '  if(location.hash==="#/all" && $("#scr-all").classList.contains("on")) renderAllN();')
+    patch(''' v7TabOrder().forEach(function(r){var b=document.querySelector('.tab[data-tab="'+r+'"]');if(b)b.parentNode.appendChild(b);});''',
+          ''' var bar=document.querySelector('#tabs .tabs-in');
+ v7TabOrder().forEach(function(r,i){
+  var b=bar.querySelector('.tab[data-tab="'+r+'"]');
+  if(b&&bar.children[i]!==b)bar.insertBefore(b,bar.children[i]||null);
+ });''')
+    start = html.index('<div class="kbg"')
+    boundary = html.index('function isHabitsPage(hash){')
+    return ''.join((prefix, html[:start], media, html[start:boundary], content, html[boundary:]))

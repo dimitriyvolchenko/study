@@ -183,6 +183,7 @@
     if (!row) return;
     SudakGlass.updateGrade(row, stage);
     var header = card.querySelector('.kh');
+    if (!header) return;
     var marker = header.querySelector('.mnow');
     if (!marker) {
       marker = document.createElement('span');
@@ -192,24 +193,94 @@
     SudakGlass.paintMarker(marker, stage);
   }
 
-  function applyGrade(button) {
-    var card = button.closest('.apack[data-apcode]');
-    if (!card || !card.isConnected) return;
-    var code = card.getAttribute('data-apcode');
-    var stage = button.getAttribute('data-word-stage') || '';
-    var mark = {s: stage || null, t: Date.now()};
+  // Older builds tracked Menu and Sudak independently. A newer clear wins
+  // over a previous grade too. Reading old progress never rewrites history.
+  function getGrade(code) {
+    var menu = state.marks?.[code], sudak = state.wordMarks?.[code];
+    var latest = sudak && (!menu || (+sudak.t || 0) >= (+menu.t || 0)) ? sudak : menu;
+    return latest?.s || '';
+  }
+
+  // Cloud can contain hundreds of rows. Rebuild its filtered list on
+  // entry, keeping the active control and scroll anchor for ordinary taps.
+  var cloudGradesDirty = false, drawCloud = renderSync, drawMarks = renderMarks;
+  renderMarks = function () {
+    drawMarks();
+    cloudGradesDirty = false;
+  };
+  renderSync = function () {
+    if (cloudGradesDirty) renderMarks();
+    drawCloud();
+  };
+
+  function refreshCloudGrades(codes) {
+    if (location.hash !== '#/sync' && location.hash !== '#/marks') {
+      cloudGradesDirty = true;
+      return;
+    }
+    if (filter !== 'all') return renderMarks();
+    var summary = stats();
+    document.querySelectorAll('#filters [data-f]').forEach(function (chip) {
+      var key = chip.dataset.f;
+      if (key === 'all') return;
+      var n = key === 'none' ? summary.total - summary.marked : summary.by[key];
+      var label = chip.lastChild;
+      label.nodeValue = label.nodeValue.replace(/\d+$/, String(n));
+    });
+    codes.forEach(function (code) {
+      var current = getGrade(code);
+      document.querySelectorAll('#marksList .mk[data-code="' + CSS.escape(code) + '"]').forEach(function (button) {
+        button.classList.toggle('on', !!current && current === button.dataset.st);
+      });
+    });
+  }
+
+  function refreshGrades(codes) {
+    codes.forEach(function (code) {
+      var card = findCard(code);
+      if (card) paintGrade(card, getGrade(code));
+      window.StudyLessons?.gradeChanged?.(code);
+    });
+    renderRing();
+    refreshCloudGrades(codes);
+    var counts = document.querySelectorAll('#allBox .v9-section-summary .all-sec i');
+    if (!counts.length) return;
+    allGroups().forEach(function (group, i) {
+      var text = group.learned + ' of ' + group.total + ' learned · 학습 완료';
+      if (counts[i] && counts[i].textContent !== text) counts[i].textContent = text;
+    });
+  }
+
+  function setGrade(code, stage) {
+    if (!v7Item(code)) return false;
+    if (stage == null) stage = '';
+    if (typeof stage !== 'string' || (stage && !Object.prototype.hasOwnProperty.call(ST, stage))) return false;
+    var mark = {s: stage || null, t: nextProgressTime()};
     var dayKey = todayISO() + '|' + code;
-    state.wordMarks[code] = mark;
-    state.wordLog[dayKey] = mark;
-    paintGrade(card, stage);
-    // autoSave persists locally before scheduling sync. Home and Habits redraw their trackers on entry.
+    v7RecordMark(code, markOf(code), mark.s);
+    state.marks[code] = state.wordMarks[code] = mark;
+    state.stageLog[dayKey] = state.wordLog[dayKey] = mark;
+    // Persist one snapshot before scheduling sync. Keep the current card,
+    // any open Glass dialog and the user's scroll position intact.
     autoSave();
     if (paintedOps && state.syncOps) {
-      [['wordMarks', code], ['wordLog', dayKey]].forEach(function (path) {
+      [['marks', code], ['wordMarks', code], ['stageLog', dayKey],
+        ['wordLog', dayKey], ['rocketDays', dayKey]].forEach(function (path) {
         var key = JSON.stringify(path);
         paintedOps[key] = state.syncOps[key];
       });
     }
+    refreshGrades([code]);
+    return true;
+  }
+  window.StudyGrades = Object.freeze({get: getGrade, set: setGrade});
+  markOf = function (code) { return getGrade(code) || null; };
+  setMark = setGrade;
+
+  function applyGrade(button) {
+    var card = button.closest('.v9-sort-card[data-v9-code]');
+    if (!card || !card.isConnected) return;
+    setGrade(card.dataset.v9Code, button.getAttribute('data-word-stage'));
   }
 
   // Acknowledgments need no DOM work. Another device can change the order
@@ -253,16 +324,17 @@
         learnedCodes.add(path[1].slice(learnedPref.length));
         continue;
       }
-      if (path[0] !== 'wordMarks' && path[0] !== 'wordLog') return syncRender();
-      if (path[0] === 'wordMarks') changedCodes.add(path[1]);
+      if (path[0] === 'wordLog' || path[0] === 'stageLog') continue;
+      // Completion changes with grades. Actual schedule changes still
+      // require updating the list of visible lessons.
+      if (path[0] === 'rocketDays' && old?.v && now?.v &&
+          old.v.selected === now.v.selected && old.v.code === now.v.code &&
+          old.v.day === now.v.day) continue;
+      if (path[0] !== 'wordMarks' && path[0] !== 'marks') return syncRender();
+      changedCodes.add(path[1]);
     }
     if (orderChanged) syncCardOrder();
-    if (changedCodes.size) {
-      document.querySelectorAll('#allBox .apack[data-apcode]').forEach(function (card) {
-        var code = card.getAttribute('data-apcode');
-        if (changedCodes.has(code)) paintGrade(card, (state.wordMarks[code] || {}).s || '');
-      });
-    }
+    if (changedCodes.size) refreshGrades(changedCodes);
     if (learnedCodes.size) {
       document.querySelectorAll('#allBox .v9-sort-card[data-v9-code]').forEach(function (card) {
         if (learnedCodes.has(card.dataset.v9Code)) paintLearned(card);
@@ -292,14 +364,23 @@
     var root = document.getElementById('allBox');
     var panel = root && root.querySelector('.lv.all');
     if (!panel) return;
+    // Reading-only lessons in imported courses use a simpler card without
+    // a word list. Offer the same five grading controls as in Menu.
+    root.querySelectorAll('.v9-story-only[data-v9-code]').forEach(function (card) {
+      var code = card.dataset.v9Code, item = v7Item(code);
+      if (!item) return;
+      var note = card.querySelector('.v11-no-list');
+      if (note) note.textContent = item.title + ' · Reading · 읽기';
+      if (item.guide || card.querySelector('.word-stage-marks')) return;
+      var footer = document.createElement('div');
+      footer.className = 'ap-foot';
+      footer.innerHTML = wordPackButtons(code);
+      card.insertBefore(footer, card.querySelector('.v9-sort-controls'));
+    });
     SudakGlass.enhance(root, applyGrade);
-    root.querySelectorAll('.v9-sort-card[data-v9-code]').forEach(addCardActions);
-    root.querySelectorAll('.apack[data-apcode]').forEach(function (card) {
-      var current = state.wordMarks[card.getAttribute('data-apcode')];
-      paintGrade(card, (current && current.s) || '');
-      card.querySelectorAll('[data-word-stage]:not([data-word-stage=""])').forEach(function (button) {
-        button.onclick = function () { applyGrade(button); };
-      });
+    root.querySelectorAll('.v9-sort-card[data-v9-code]').forEach(function (card) {
+      addCardActions(card);
+      paintGrade(card, getGrade(card.dataset.v9Code));
     });
     if (positionPicker) positionPicker.refresh();
     paintedOps = Object.assign({}, state.syncOps);

@@ -3,7 +3,7 @@
   'use strict';
   const W = window.StudyWeek;
   const {pair, ko, shift, stamp, short, weekday, dayName, tiny, wordCount, packCount, size, count,
-    selected, week, codesOn, datesVisible, extras, assign, pin, pinned, showDate} = W;
+    selected, week, codesOn, datesVisible, extras, assign, showDate} = W;
   const shapes = {
     left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7', plus:'M12 5v14M5 12h14',
     tick:'M4 12l5 5L20 6', close:'M6 6l12 12M18 6L6 18',
@@ -67,9 +67,10 @@
     }
     return groups;
   }
-  function sourceBand(section) {
+  const weekdayBadge=date=>'<span class="wk-weekday">'+pair(dayName(date),ko.dayName(date))+'</span>';
+  function sourceBand(section,date) {
     return '<span class="wk-band">'+portrait(section)+'<span class="wk-subject">'+sectionName(section)+'</span>'+
-      (section.han ? '<span class="wk-han" aria-hidden="true">'+esc(section.han)+'</span>' : '')+'</span>';
+      (date ? weekdayBadge(date) : '')+(section.han ? '<span class="wk-han" aria-hidden="true">'+esc(section.han)+'</span>' : '')+'</span>';
   }
   function lessonRow(item, date, adding) {
     const code=item.code, on=adding && selected(code,date);
@@ -83,7 +84,7 @@
   function lessonGroups(items,date,adding=false) {
     return sectionsOf(items).map(({section,items}) =>
       '<section class="wk-group"'+sourceStyle(section)+' aria-label="'+esc(sectionLabel(section))+'">'+
-      sourceBand(section)+items.map(item=>lessonRow(item,date,adding)).join('')+'</section>').join('');
+      sourceBand(section, adding ? null : date)+items.map(item=>lessonRow(item,date,adding)).join('')+'</section>').join('');
   }
   function subjects(codes) {
     return Array.from(new Set(codes.map(c=>v7Item(c).sec)), id=>SECBYID[id]).filter(Boolean);
@@ -183,9 +184,72 @@
   const dotsFor = codes => subjects(codes).slice(0,3).map(s=>'<i style="background:'+ink(s.id)+'"></i>').join('');
   const months = ['January','February','March','April','May','June','July','August',
     'September','October','November','December'];
-  const moveStamp = (date, showYear) => showYear
-    ? pair(stamp(date)+' '+date.slice(0,4),date.slice(0,4)+'년 '+ko.stamp(date))
-    : pair(tiny(date), ko.stamp(date)+' '+ko.short[weekday(date)]);
+  const moveStamp=(date, showYear)=>'<strong>'+dayName(date)+'</strong><span>'+
+    stamp(date)+(showYear?' '+date.slice(0,4):'')+'</span><span class="wk-ko" lang="ko">'+ko.dayName(date)+'</span>';
+  function lessonCaption(item,showWords) {
+    const section=lessonSection(item);
+    const subtitle=showWords ? '<span class="wk-r-sub">'+words(item.code)+'</span>' : '';
+    const badge=showWords ? '' : '<span class="wk-weekday" data-selected-weekday></span>';
+    return '<span class="wk-picked"'+sourceStyle(section)+'>'+portrait(section)+
+      '<span><span class="wk-picked-source">'+sectionName(section)+'</span><b>'+esc(item.title)+'</b>'+subtitle+
+      '</span>'+badge+'</span>';
+  }
+  // The Menu action covers the current and future plan. Opening Move from
+  // one lesson in Packs always targets just that occurrence.
+  function removal(d, code, from, onRemoved) {
+    const footer=d.dlg.querySelector('footer');
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.dataset.removePacks='';
+    remove.innerHTML=icon('minus')+pair('Remove from Packs','팩에서 삭제');
+    footer.insertBefore(remove,footer.querySelector('[data-week-done]'));
+    const upcoming=()=>W.lessonDates(code).filter(day=>day>=todayISO());
+    const scope=()=>from ? (selected(code,from) ? [from] : []) : upcoming();
+    const refresh=()=>{ remove.hidden=!scope().length; };
+    refresh();
+    remove.onclick=()=>{
+      const dates=scope();
+      if (!dates.length) { refresh(); return; }
+      const question=dates.length===1 ?
+        pair('Remove from '+dayName(dates[0])+', '+stamp(dates[0])+' only?',
+          ko.stamp(dates[0])+' '+ko.dayName(dates[0])+' 일정에서만 삭제할까요?') :
+        pair('Remove all '+dates.length+' dates from today onward?',
+          '오늘부터 예정된 일정 '+dates.length+'개를 모두 삭제할까요?');
+      const ask=document.createElement('div');
+      ask.className='wk-r-confirm wk-remove-confirm';
+      ask.innerHTML='<b>'+question+'</b><div>'+
+        '<button type="button" data-cancel-packs>'+pair('Cancel','취소')+'</button>'+
+        '<button type="button" data-confirm-packs>'+pair('Remove','삭제')+'</button></div>';
+      footer.append(ask);
+      footer.classList.add('wk-confirming');
+      d.body.inert=true;
+      const cancel=ask.querySelector('[data-cancel-packs]');
+      const previous=d.dlg.oncancel;
+      function reset() {
+        d.dlg.oncancel=previous;
+        d.body.inert=false;
+        footer.classList.remove('wk-confirming');
+        ask.remove();
+        refresh();
+        remove.focus({preventScroll:true});
+      }
+      d.dlg.oncancel=e=>{e.preventDefault();reset();};
+      cancel.onclick=reset;
+      cancel.focus({preventScroll:true});
+      ask.querySelector('[data-confirm-packs]').onclick=()=>{
+        // A cloud update or midnight can change the removal scope while
+        // the confirmation is open. Never include an unconfirmed date.
+        if (scope().join()!==dates.join() || !W.removeDates(code, dates)) {
+          reset();
+          d.status.innerHTML=pair('Plan changed. Reopen the lesson.','일정이 변경되었습니다. 수업을 다시 여세요.');
+          return;
+        }
+        reset();
+        onRemoved();
+      };
+    };
+    return refresh;
+  }
   // Keep the action for changing an existing date separate from adding another one.
   function rocketDateRow(date, active, removing) {
     const year=date.slice(0,4), label=stamp(date)+' '+year;
@@ -195,7 +259,7 @@
       '<small>'+year+'</small>';
     if (removing) {
       return '<div class="wk-r-confirm">'+
-        '<b>'+pair('Remove '+label+' from Packs?',koDate+' 일정을 삭제할까요?')+'</b>'+
+        '<b>'+pair('Remove '+name+' from Packs?',koDate+' '+ko.dayName(date)+' 일정을 삭제할까요?')+'</b>'+
         '<div><button type="button" data-cancel-remove>'+pair('Cancel','취소')+'</button>'+
         '<button type="button" data-confirm-remove="'+date+'">'+pair('Remove date','날짜 삭제')+'</button></div></div>';
     }
@@ -210,27 +274,27 @@
   function openRocket(code,opener,focusDate='',message='') {
     const item=v7Item(code);
     if (!item) return;
-    const source=lessonSection(item);
-    const d=modal('week-rocket',pair('Rocket','로켓')+' · '+esc(code),
-      '<span class="wk-picked"'+sourceStyle(source)+'>'+portrait(source)+
-      '<span><b>'+esc(item.title)+'</b><span class="wk-r-sub">'+words(code)+'</span></span></span>',opener);
+    const d=modal('week-rocket',pair('Packs','팩')+' · '+esc(code),lessonCaption(item,true),opener);
     paintImages(d.dlg.querySelector('header'));
     d.restore=()=>document.querySelector('.screen.on [data-rocket="'+CSS.escape(code)+'"]');
-    const membership=document.createElement('button');
-    membership.type='button';
-    membership.dataset.rocketMembership='';
-    d.status.before(membership);
     let removing='', historyOpen=false;
+    const refreshRemoval=removal(d,code,null,()=>{
+      removing='';
+      afterChange();
+      draw(pair('Removed from Packs','팩에서 삭제했습니다'));
+    });
     function draw(text='', highlight='') {
-      const dates=W.lessonDates(code), today=todayISO(), inQueue=rocketOn(code);
+      const dates=W.lessonDates(code), today=todayISO();
       const upcoming=dates.filter(day=>day>=today);
       const past=dates.filter(day=>day<today).reverse();
       // Make yesterday's date directly movable when there is no next lesson.
-      if (!upcoming.length && past.length) upcoming.push(past.shift());
+      const pastOnly=!upcoming.length && past.length>0;
+      if (pastOnly) upcoming.push(past.shift());
       if (past.includes(highlight)) historyOpen=true;
       const row=day=>rocketDateRow(day,day===highlight,day===removing);
       const top=d.body.scrollTop;
-      d.body.innerHTML='<div class="wk-r-heading">'+pair('Dates in Packs','팩 일정')+'</div>'+
+      d.body.innerHTML='<div class="wk-r-heading">'+(pastOnly ? pair('Previous date','지난 일정') :
+        pair('Dates in Packs','팩 일정'))+'</div>'+
         (dates.length ? upcoming.map(row).join('') :
           '<p class="wk-r-empty">'+pair('No date yet','아직 날짜가 없어요')+'</p>')+
         '<div class="wk-r-actions"><button type="button" data-add-date>'+icon('plus')+
@@ -240,12 +304,10 @@
           pair('Past dates','지난 날짜')+' · '+past.length+'</summary>'+past.map(row).join('')+'</details>':'');
       const historyList=d.body.querySelector('details');
       if (historyList) historyList.ontoggle=()=>{if(historyList.isConnected)historyOpen=historyList.open;};
-      membership.dataset.inQueue=String(inQueue);
-      membership.innerHTML=inQueue ? icon('minus')+pair('Remove from Rocket','로켓에서 빼기') :
-        icon('plus')+pair('Add to Rocket','로켓에 추가');
-      d.status.innerHTML=text || (dates.length ?
-        pair('Dates stay in Packs.','로켓에서 빼도 일정은 유지됩니다.') :
-        pair('You can use Rocket without a date.','날짜 없이도 로켓에 추가할 수 있어요.'));
+      refreshRemoval();
+      d.status.innerHTML=text || (dates.some(day=>day>=today) ?
+        pair('Today and future dates only','오늘부터 예정된 일정만') :
+        pair('Choose a date to plan this lesson.','이 수업을 공부할 날짜를 선택하세요.'));
       d.body.scrollTop=top;
       if (highlight) {
         const button=d.body.querySelector('[data-change-date="'+highlight+'"]');
@@ -253,15 +315,6 @@
         button?.scrollIntoView({block:'nearest'});
       }
     }
-    membership.onclick=()=>{
-      const add=membership.dataset.inQueue!=='true';
-      const changed=W.setInRocket(code,add);
-      if (changed) afterChange();
-      removing='';
-      draw(add ? pair('Added to Rocket','로켓에 추가했습니다') :
-        W.lessonDates(code).length ? pair('Removed. Dates stay in Packs.','로켓에서 뺐어요. 일정은 그대로입니다.') :
-        pair('Removed from Rocket','로켓에서 뺐어요.'));
-    };
     d.body.onclick=e=>{
       const b=e.target.closest('button');
       if (!b) return;
@@ -280,17 +333,18 @@
         removing='';
         assign(code,confirmRemove,false);
         afterChange();
-        draw(pair('Removed '+stamp(confirmRemove)+' from Packs',ko.stamp(confirmRemove)+' 일정을 삭제했습니다'));
+        draw(pair('Removed '+dayName(confirmRemove)+', '+stamp(confirmRemove),ko.stamp(confirmRemove)+' '+ko.dayName(confirmRemove)+' 일정을 삭제했습니다'));
       } else if (b.hasAttribute('data-multi-day')) {
         d.finish();
         pick(code,opener,()=>openRocket(code,opener));
       } else if (changeDate || b.hasAttribute('data-add-date')) {
         if (changeDate && !selected(code,changeDate)) { draw(); return; }
         d.finish();
-        moveCalendar(code,changeDate || '',opener,(to='')=>{
-          const info=to ? (changeDate ? pair('Moved to '+tiny(to),ko.tiny(to)+'로 옮겼습니다') :
-            pair('Added '+tiny(to),ko.tiny(to)+'에 추가했습니다')) : '';
-          openRocket(code,opener,to || changeDate,info);
+        moveCalendar(code,changeDate || '',opener,(to='',removed=false)=>{
+          const info=removed ? pair('Removed from Packs','팩에서 삭제했습니다') :
+            to ? pair((changeDate?'Moved to ':'Added ')+dayName(to)+', '+stamp(to),
+              ko.stamp(to)+' '+ko.dayName(to)+(changeDate?'로 옮겼습니다':'에 추가했습니다')) : '';
+          openRocket(code,opener,to || (removed?'':changeDate),info);
         });
       }
     };
@@ -300,10 +354,18 @@
     const item=v7Item(code);
     const adding=!from;
     if (!item || (!adding && !selected(code,from))) return;
-    const source=lessonSection(item);
-    const d=modal('week-move',adding ? pair('Add date','날짜 추가') : pair('Move lesson','수업 이동'),
-      '<span class="wk-picked"'+sourceStyle(source)+'>'+portrait(source)+
-        '<span><b>'+esc(item.title)+'</b> · '+esc(code)+'</span></span>',opener,back);
+    const title=adding ? pair('Add date','날짜 추가') : pair('Move lesson','수업 이동');
+    const d=modal('week-move',title+' · '+esc(code),lessonCaption(item,false),opener,back);
+    if (!adding) {
+      d.dlg.classList.add('wk-can-remove');
+      d.restore=()=>document.querySelector('[data-catalog="'+from+'"]') ||
+        document.querySelector('[data-jump="'+from+'"]');
+      removal(d,code,from,()=>{
+        d.dirty=true;
+        d.finish();
+        if (back) back('',true);
+      });
+    }
     paintImages(d.dlg.querySelector('header'));
     const confirm=d.dlg.querySelector('[data-week-done]');
     const start=from || todayISO();
@@ -321,6 +383,9 @@
       pick(code,opener,back);
     };
     function update() {
+      const date=target || from;
+      d.dlg.querySelector('[data-selected-weekday]').innerHTML=date ? pair(dayName(date),ko.dayName(date)) :
+        pair('Pick a date','날짜 선택');
       if (!adding) {
         const acrossYears=month.slice(0,4)!==from.slice(0,4);
         d.body.querySelector('.wk-from').innerHTML=moveStamp(from,acrossYears);
@@ -337,15 +402,16 @@
       } else if (!target) {
         d.status.innerHTML=adding ? pair('Choose a date','날짜를 선택하세요') : pair('Choose a new date','옮길 날짜를 선택하세요');
       } else if (adding && merge) {
-        d.status.innerHTML=pair('Already on '+stamp(target),ko.stamp(target)+'에 이미 있어요');
+        d.status.innerHTML=pair('Already on '+dayName(target)+', '+stamp(target),ko.stamp(target)+' '+ko.dayName(target)+'에 이미 있어요');
       } else if (merge) {
         d.status.innerHTML=pair('Already on '+stamp(target)+'. Remove from '+stamp(from)+'?',
           ko.stamp(target)+'에 있어요. '+ko.stamp(from)+'에서 뺄까요?');
       } else {
         const next=codesOn(target).concat(code);
         const n=count(next);
-        d.status.innerHTML=pair(stamp(target)+' · '+packCount(next.length)+' · '+wordCount(n),
-          ko.stamp(target)+' · '+ko.packCount(next.length)+' · '+ko.wordCount(n));
+        d.status.innerHTML=adding ? pair(dayName(target)+', '+stamp(target)+' · '+wordCount(n),
+          ko.stamp(target)+' '+ko.dayName(target)+' · '+ko.wordCount(n)) :
+          pair(packCount(next.length)+' · '+wordCount(n),ko.packCount(next.length)+' · '+ko.wordCount(n));
       }
     }
     function drawMonth(focus) {
@@ -428,10 +494,7 @@
       d.fixed.innerHTML = weekNav(dates);
       bindNav(d.fixed,dates, next => { d.dirty = true; draw(week(next[0])); });
       d.body.innerHTML = '<div class="wk-tiles">'+dates.map(date =>
-        dayTile(date,codesOn(date),selected(code,date),'data-assign-date',code)).join('')+'</div>'+
-        '<button type="button" class="wk-pin" aria-pressed="'+pinned(code)+'">'+mark(pinned(code))+
-        '<span>'+pair('Pin in Rocket','로켓에 고정')+
-        '<small>'+pair('Keep this lesson in the queue after the last date.','마지막 날이 지나도 이 수업을 목록에 남겨 둡니다.')+'</small></span></button>';
+        dayTile(date,codesOn(date),selected(code,date),'data-assign-date',code)).join('')+'</div>';
       paintImages(d.body);
       const chosen = dates.filter(date => selected(code,date));
       const summary = names => chosen.map(date => names[weekday(date)]).join(' · ');
@@ -441,7 +504,6 @@
         assign(code,date,!selected(code,date)); d.dirty = true;
         draw(dates,'[data-assign-date="'+date+'"]');
       });
-      d.body.querySelector('.wk-pin').onclick = () => {pin(code);d.dirty=true;draw(dates,'.wk-pin');};
       d.body.scrollTop = top;
       if (focus) {
         const target=d.body.querySelector(focus);
@@ -504,6 +566,7 @@
   // Switching dates or moving a lesson replaces that entry.
   const currentDay=()=>location.hash==='#/packs' && history.state?.packDay;
   function openDay(date,movedCode) {
+    if (!movedCode && currentDay()===date) return;
     const state={packDay:date};
     if (currentDay()) history.replaceState(state,'');
     else history.pushState(state,'');
@@ -532,10 +595,11 @@
     if (currentDay()) history.back();
   }
   window.addEventListener('popstate',()=>{
-    if (location.hash!=='#/packs') return;
+    // The app router owns the scroll position when changing tabs.
+    if (location.hash!=='#/packs' || !document.querySelector('#scr-packs.on')) return;
     current?.finish();
     renderPacks();
-    requestAnimationFrame(()=>window.scrollTo(0,0));
+    if (scrollY) window.scrollTo(0,0);
   });
   for (const id of ['back','tabPacks']) {
     document.getElementById(id)?.addEventListener('click',e=>{
