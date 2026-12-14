@@ -1,4 +1,4 @@
-STUDY v030 · VISUAL PACKS R2 · 14 DECEMBER 2026
+STUDY v031 · MOVE LESSONS · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -14,8 +14,17 @@ The week shows each day's section pictures and word count. The same picture
 and colour follow a section into the day list, the lesson picker and Other days.
 Lessons follow the order in Menu unless you move the cards in Sudak.
 Your saved order also applies to the day file.
-Packs keeps the filled days in calendar order. Tap an empty date or the plus
-on a filled day to search for more lessons. Tap a lesson to change its dates.
+Tap any date or day heading to open just that day. Switch dates in the strip,
+use the arrows for adjacent days, or tap Week to see the full plan.
+Tap Add lessons on an empty day or + on a filled day to open the catalogue.
+
+MOVING ONE LESSON
+Tap a lesson in the week or day view. Choose a date in the calendar and tap
+Move. The arrows switch months. The app opens the new day and highlights
+the lesson. Close the calendar before confirming to leave the plan as it was.
+A check marks another date with this lesson. Merge keeps one copy on that
+date and removes only the original assignment. Other dates are unchanged.
+Tap Manage days for multiple dates and Rocket pinning.
 Assignments use local calendar dates and follow the current profile.
 Existing Rocket selections remain available in Rocket.
 
