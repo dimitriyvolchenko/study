@@ -1,4 +1,4 @@
-STUDY v030 · VISUAL PACKS · 14 DECEMBER 2026
+STUDY v030 · VISUAL PACKS R2 · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -12,6 +12,8 @@ remove the assignment. On Sunday the planner starts on the following Monday.
 The arrows change weeks. Tap the date range to return to the current week.
 The week shows each day's section pictures and word count. The same picture
 and colour follow a section into the day list, the lesson picker and Other days.
+Lessons follow the order in Menu unless you move the cards in Sudak.
+Your saved order also applies to the day file.
 Packs keeps the filled days in calendar order. Tap an empty date or the plus
 on a filled day to search for more lessons. Tap a lesson to change its dates.
 Assignments use local calendar dates and follow the current profile.

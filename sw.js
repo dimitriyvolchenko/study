@@ -1,7 +1,7 @@
-/* STUDY-SW-NETWORK-FIRST · v030 Visual Packs · 2026-12-14
+/* STUDY-SW-NETWORK-FIRST · v030 Visual Packs R2 · 2026-12-14
    Always ask the network for the HTML shell. Offline fallback uses the versioned cache.
    Never cache progress responses, wipe storage, or alter profile data. */
-const VERSION='2026-12-14-visual-packs-v030';
+const VERSION='2026-12-14-visual-packs-r2-v030';
 const SHELL='study-pwa-shell-'+VERSION;
 const COURSES='study-pwa-courses-flat-v1';
 const BASE=new URL('./',self.location.href);
@@ -65,7 +65,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('message',event=>{
  if(event.data&&event.data.type==='ACTIVATE')self.skipWaiting();
 });
-const SHELL_BUILD = 'v030-visual-packs-2026-12-14';
+const SHELL_BUILD = 'v030-visual-packs-r2-2026-12-14';
 
 // The release marker precedes the inline app icon. Only inspect the first 4 KiB.
 async function readShellBuild(response) {
