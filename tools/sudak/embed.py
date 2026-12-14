@@ -11,10 +11,11 @@ from .account_menu import embed_accounts
 SOURCE = Path(__file__).resolve().parent
 SCRIPTS = ("sudak-answer-input.js", "sudak-crossword-engine.js", "sudak-glass.js", "sudak-crossword.js",
            "sudak-expertology.js", "sudak-widgets.js", "weekly-plan.js", "weekly-export.js",
-           "weekly-checking.js", "weekly-packs.js", "weekly-habits.js", "sudak-integration.js", "study-lessons.js")
+           "weekly-checking.js", "weekly-packs.js", "weekly-habits.js", "sudak-integration.js", "study-lessons.js",
+           "sudak-badge.js")
 STYLES = ("sudak-glass.css", "sudak-crossword.css", "sudak-expertology.css", "sudak-widgets.css",
           "weekly-navigation.css", "weekly-packs.css", "weekly-checking.css", "weekly-habits.css",
-          "sudak-motion.css", "study-menu.css", "study-lessons.css")
+          "sudak-motion.css", "study-menu.css", "study-lessons.css", "sudak-badge.css")
 
 
 def embed_block(html, content, start, end, anchor):
@@ -78,8 +79,9 @@ def embed_sudak(html):
                       "v027-sudak-pip-2026-12-11", "v028-weekly-packs-2026-12-13",
                       "v029-sudak-menu-2026-12-14", "v030-visual-packs-2026-12-14",
                       "v030-visual-packs-r2-2026-12-14", "v031-move-lessons-2026-12-14",
-                      "v032-rocket-dates-2026-12-14", "v033-shared-grades-2026-12-14"):
-        html = html.replace(old_build, "v034-shared-grades-2026-12-14")
+                      "v032-rocket-dates-2026-12-14", "v033-shared-grades-2026-12-14",
+                      "v034-shared-grades-2026-12-14"):
+        html = html.replace(old_build, "v035-learnt-badges-2026-12-14")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
@@ -92,8 +94,9 @@ def embed_sudak(html):
                       "Study v030 · Visual Packs R2 · 14.12.2026",
                       "Study v031 · Move Lessons · 14.12.2026",
                       "Study v032 · Rocket Dates · 14.12.2026",
-                      "Study v033 · Shared Grades · 14.12.2026"):
-        html = html.replace(old_label, "Study v034 · Shared Grades · 14.12.2026")
+                      "Study v033 · Shared Grades · 14.12.2026",
+                      "Study v034 · Shared Grades · 14.12.2026"):
+        html = html.replace(old_label, "Study v035 · Learnt & Badges · 14.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

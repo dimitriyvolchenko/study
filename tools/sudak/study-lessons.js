@@ -43,7 +43,8 @@ function studyCanGrade(item) {
   function moveBlock(block, parent) {
     if (block.parentElement === parent) return;
     const next = blocks.slice(blocks.indexOf(block) + 1).find(b => b.parentElement === parent);
-    parent.insertBefore(block, next || null);
+    // The folder is always the last child, even when the last block is restored.
+    parent.insertBefore(block, next || (parent === list ? folder : null));
   }
 
   function refreshBlock(block) {
@@ -61,17 +62,21 @@ function studyCanGrade(item) {
       return;
     }
     if (!actions) {
-      actions = document.createElement('div');
+      // Use the regular card as-is. Its existing review footer is the only
+      // place that needs an extra control, with no second header or code strip.
+      actions = document.createElement('button');
+      actions.type = 'button';
       actions.className = 'sl-block-action';
-      actions.innerHTML = '<b></b><button type="button"><span></span><span lang="ko"></span></button>';
-      actions.firstElementChild.textContent = codes.length > 1 ? codes[0] + ' – ' + codes.at(-1) : codes[0];
-      block.prepend(actions);
+      actions.innerHTML = '<span></span><span lang="ko"></span>';
+      (block.querySelector('.v10-review-slot') || block).append(actions);
     }
-    const button = actions.querySelector('button');
+    const button = actions;
     button.toggleAttribute('data-restore-block', !!archived);
     if (archived) button.dataset.restoreBlock = id;
     button.firstChild.textContent = archived ? 'Restore' : 'Back to Learnt';
     button.lastChild.textContent = archived ? '복원' : '학습 완료로 이동';
+    button.setAttribute('aria-label', button.firstChild.textContent + ' · ' + button.lastChild.textContent +
+      ' · ' + codes[0] + (codes.length > 1 ? ' – ' + codes.at(-1) : ''));
     button.onclick = () => {
       state.uiPrefs = state.uiPrefs || {};
       state.uiPrefs[prefKey(id)] = {value: archived ? stamp : '', t: nextProgressTime()};
@@ -79,7 +84,11 @@ function studyCanGrade(item) {
       folder.open = false;
       refreshBlock(block);
       refreshCount();
-      reveal(archived ? button : folder.querySelector('summary'));
+      if (archived) {
+        const position = block.querySelector('[data-block-order]');
+        position?.focus({preventScroll: true});
+        block.scrollIntoView({block: 'start', behavior: 'instant'});
+      } else reveal(folder.querySelector('summary'));
     };
   }
 
@@ -110,7 +119,7 @@ function studyCanGrade(item) {
     folder.innerHTML = '<summary><span class="sl-check" aria-hidden="true">' + CHECK +
       '</span><span>Learnt<span lang="ko">학습 완료</span></span>' +
       '<span class="sl-count" aria-live="polite"></span></summary>';
-    list.prepend(folder);
+    list.append(folder);
     byCode.clear();
     blocks = Array.from(list.querySelectorAll('.study-block'));
     blocks.forEach(block => { decorateGrades(block); refreshBlock(block); });
@@ -176,12 +185,12 @@ function studyCanGrade(item) {
     if (before === block.parentElement) return;
     if (before === folder) {
       folder.open = false;
-      reveal(block.querySelector('.sl-grades button'));
+      reveal(row.querySelector('[aria-pressed="true"]') || row.querySelector('button'));
+    } else if (next === folder) {
+      reveal(folder.querySelector('summary'));
     } else if (next) {
       const top = Math.max(110, Math.min(innerHeight - 245, anchor));
       window.scrollBy(0, next.getBoundingClientRect().top - top);
-    } else if (folder.childElementCount === blocks.length + 1) {
-      reveal(folder.querySelector('summary'));
     }
   }
 

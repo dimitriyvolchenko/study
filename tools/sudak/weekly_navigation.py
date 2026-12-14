@@ -237,6 +237,11 @@ def embed_navigation(html):
     styles = styles.replace('.rocket-picked{padding:6px 0 18px;margin-bottom:20px;border-bottom:2px dashed var(--edge)}', '')
     styles = ''.join(line for line in styles.splitlines(True) if not line.startswith('#rocketCount{'))
     html = html[:start] + styles + html[end:]
+    # v033/v034 cleared the old queue count on boot. A real Sudak count
+    # now owns this API, so avoid clearing it immediately before setting it.
+    html = html.replace(""" // Clear any remaining home-screen count from earlier installations.
+ try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(function(){});}catch(e){}
+""", "")
     if 'id="tabRocket"' not in html:
         return html
 
@@ -288,11 +293,6 @@ def embed_navigation(html):
     patch('function rocketButton(code){', 'var rocketOn,bindRockets;\nfunction rocketButton(code){')
     remove('function renderRocket(){', 'function switchFamilyProfile(')
     remove(" if(typeof navigator.setAppBadge==='function'&&typeof Notification", '\n}\n\nvar curSec')
-    patch('\n}\n\nvar curSec = null;', ''' // Clear any remaining home-screen count from earlier installations.
- try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(function(){});}catch(e){}
-}
-
-var curSec = null;''')
     patch('renderRing();renderRocket();updateRocketBadge();', 'renderRing();')
     patch('v10DeferredRender=true;updateRocketBadge();refreshSaveMark();',
           'v10DeferredRender=true;refreshSaveMark();')

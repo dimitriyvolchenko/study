@@ -1,0 +1,40 @@
+#sudakBadgePanel .sudak-badge-summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font: 750 16px/1.25 var(--sys);
+}
+#sudakBadgeCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 42px;
+  height: 42px;
+  padding-inline: 9px;
+  color: #fff;
+  background: #ca3026;
+  border: 2px solid var(--edge);
+  border-radius: 24px;
+  box-shadow: 0 2px var(--edge);
+  font: 800 19px/1 var(--sys);
+  font-variant-numeric: tabular-nums;
+}
+#sudakBadgePanel .sudak-badge-summary small,
+#sudakBadgeStatus [lang="ko"] {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font: 500 12px/1.45 var(--ko);
+}
+#sudakBadgePanel #sudakBadgeStatus {
+  margin: 12px 0 0;
+  font: 500 14px/1.45 var(--sys);
+  overflow-wrap: anywhere;
+}
+#enableSudakBadge { width: 100%; min-height: 48px; margin-top: 12px; }
+#enableSudakBadge[hidden] { display: none !important; }
+#scr-sync #enableSudakBadge:not([hidden]) {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+}

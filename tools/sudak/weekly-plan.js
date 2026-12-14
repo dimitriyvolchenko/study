@@ -50,6 +50,7 @@
       if (extras.size) localStorage.setItem(extraKey, JSON.stringify({today:clock, dates:[...extras]}));
       else localStorage.removeItem(extraKey);
     } catch (_) {}
+    window.SudakBadge?.refresh();
   }
   function checkDate() {
     const today = todayISO();
@@ -128,6 +129,7 @@
     for (const row of rows) state.rocketDays[row.day+'|'+row.code] = row;
     indexSchedule();
     autoSave();
+    window.SudakBadge?.refresh();
   }
   function assign(code,date,on) {
     const item = v7Item(code);
