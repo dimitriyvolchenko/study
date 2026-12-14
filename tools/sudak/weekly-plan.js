@@ -2,9 +2,9 @@
    Working on another day's material must not schedule it again for today. */
 (() => {
   'use strict';
-  const days = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
-  const short = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-  const months = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const short = days.map(day => day.slice(0,3));
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const weekday = date => (habDate(date).getDay() + 6) % 7;
   function shift(date, amount) {
     const d = habDate(date);
@@ -13,12 +13,19 @@
   }
   const stamp = date => Number(date.slice(-2)) + ' ' + months[Number(date.slice(5,7)) - 1];
   const dayName = date => days[weekday(date)];
-  const tiny = date => short[weekday(date)] + ' ' + date.slice(-2) + '.' + date.slice(5,7);
-  function format(n, forms) {
-    return n + ' ' + forms[n%100 >= 11 && n%100 <= 14 ? 2 : n%10 === 1 ? 0 : n%10 >= 2 && n%10 <= 4 ? 1 : 2];
-  }
-  const wordCount = n => format(n, ['слово','слова','слов']);
-  const packCount = n => format(n, ['подраздел','подраздела','подразделов']);
+  const tiny = date => short[weekday(date)] + ' ' + stamp(date);
+  const wordCount = n => n + (n === 1 ? ' word' : ' words');
+  const packCount = n => n + (n === 1 ? ' lesson' : ' lessons');
+  const ko = {
+    short: ['월','화','수','목','금','토','일'],
+    dayName: date => ko.short[weekday(date)] + '요일',
+    stamp: date => Number(date.slice(5,7)) + '월 ' + Number(date.slice(-2)) + '일',
+    tiny: date => ko.stamp(date) + '(' + ko.short[weekday(date)] + ')',
+    wordCount: n => '단어 ' + n + '개',
+    packCount: n => '수업 ' + n + '개'
+  };
+  const pair = (en, korean) => '<span class="wk-pair" lang="en"><span class="wk-en">' +
+    esc(en) + '</span><span class="wk-ko" lang="ko">' + esc(korean) + '</span></span>';
   const size = code => v10Entries(code).filter(w => w.target.trim()).length;
   const count = codes => codes.reduce((sum, code) => sum + size(code), 0);
   const selected = (code, date) => !!v7Record(code, date)?.selected;
@@ -118,23 +125,35 @@
     root.querySelectorAll('[data-rocket]').forEach(button => {
       const code = button.dataset.rocket;
       button.setAttribute('aria-haspopup','dialog');
-      button.setAttribute('aria-label','Packs · ' + code + ' · выбрать дни');
-      button.title = 'Выбрать дни в Packs';
+      button.setAttribute('aria-label','Packs · ' + code + ' · Choose days');
+      button.title = 'Choose days in Packs · 팩에서 요일 선택';
       button.onclick = () => StudyWeek.pick(code, button);
       const note = button.closest('.row')?.querySelector('.rocket-row-day small');
       const dates = scheduled.get(code) || [];
-      if (note) note.textContent = (v7Record(code,todayISO())?.done && selected(code,todayISO()) ? '✓ ' : '') +
-        (dates.length ? dates.map(tiny).join(' · ') : 'В Rocket без даты');
+      if (note) {
+        const done = v7Record(code,todayISO())?.done && selected(code,todayISO()) ? '✓ ' : '';
+        note.innerHTML = dates.length ?
+          pair(done + dates.map(tiny).join(' · '), dates.map(ko.tiny).join(' · ')) :
+          pair('Pinned in Rocket', '로켓에 고정됨');
+      }
     });
   };
   const drawRocket = renderRocket;
   renderRocket = function () {
     drawRocket();
     const root = document.getElementById('rocketList');
+    const refreshAll = root?.querySelector('#rocketRefreshAll');
+    if (refreshAll) refreshAll.innerHTML = pair('Refresh all for today','오늘 목록에 모두 추가');
+    root?.querySelectorAll('[data-refresh-rocket]').forEach(button => {
+      button.innerHTML = pair('Refresh','오늘 목록에 추가');
+    });
     const caption = root?.querySelector('.v10-queue-tools p');
-    if (caption) caption.textContent = 'Нажмите 🚀, чтобы выбрать дни. Refresh добавляет выбранное на сегодня, сохраняя план на остальные даты.';
+    if (caption) caption.innerHTML = pair(
+      'Tap 🚀 to choose days. Refresh adds selected lessons to today and keeps the rest of the week as planned.',
+      '🚀를 눌러 요일을 선택하세요. 오늘 목록에 수업을 추가해도 다른 날의 계획은 유지됩니다.');
     const empty = root?.querySelector(':scope > .tip');
-    if (empty) empty.textContent = 'Нажмите 🚀 рядом с подразделом в Menu и выберите дни в Packs.';
+    if (empty) empty.innerHTML = pair('In Menu, tap 🚀 beside a lesson to choose days in Packs.',
+      '메뉴에서 수업 옆의 🚀를 눌러 팩에 넣을 요일을 선택하세요.');
   };
   function showDate(date) {
     week(date);
@@ -142,6 +161,6 @@
     state.scroll['#/packs'] = 0;
     go('#/packs');
   }
-  window.StudyWeek = {shift,stamp,short,weekday,dayName,tiny,wordCount,packCount,size,count,selected,week,
+  window.StudyWeek = {pair,ko,shift,stamp,short,weekday,dayName,tiny,wordCount,packCount,size,count,selected,week,
     codesOn,datesVisible,visible,reading,extras,saveExtras,assign,pin,pinned,showDate};
 })();

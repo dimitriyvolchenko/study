@@ -1,0 +1,121 @@
+/* Keep the long-press target and its text out of iOS selection/callout.
+   Reading material, form inputs and free text remain selectable. */
+:is(button, .wk-other summary, [data-rocket], .v9-grip),
+:is(button, .wk-other summary, [data-rocket], .v9-grip) * {
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+#allBox .lv.all > .lv-hud, #allBox .lv.all > .lv-hud .av img {
+  background:transparent; border:0; outline:0; box-shadow:none;
+}
+#allBox .lv-sign.palace :is(small,b) [lang=ko],
+#allBox .wk-other summary [lang=ko], #allBox .wk-check strong [lang=ko] {
+  font:600 .72em/1.3 var(--ko); vertical-align:middle; opacity:.86; margin-left:.28em;
+}
+#allBox .lv-sign.palace small [lang=ko] { font-size:1em; }
+#allBox .lv-sign.palace p .wk-pair { flex-flow:row wrap; gap:3px 10px; justify-content:center; align-items:baseline; }
+#allBox .v12-summary-shell .v12-summary-copy b { font:700 14px/1.23 var(--sys); letter-spacing:0; color:var(--ink); }
+#allBox .v12-summary-shell .v12-summary-copy [lang=ko] { font:500 12px/1.3 var(--ko); margin-top:4px; }
+#allBox .v12-summary-shell .v12-summary-head { min-height:70px; padding:10px 12px; }
+#allBox .v12-summary-shell .v12-summary-head button {
+  position:relative; font:700 13px/1.25 var(--sys); min-height:46px; min-width:96px;
+  padding:7px 11px; border-radius:14px; color:var(--ink); cursor:pointer; touch-action:manipulation;
+}
+#allBox .v12-summary-shell .v12-summary-head button[hidden] { display:none; }
+#allBox .v12-summary-shell .v12-summary-head button small,
+:is(#allBox .s23-card-actions, #allBox .v9-sort-controls, #sudak-arrange-dialog) small[lang=ko] {
+  display:block; font:500 10.5px/1.2 var(--ko); opacity:.84; margin-top:2px;
+}
+#allBox .v12-summary-body .wk-sudak > div { margin:0 0 8px; }
+#allBox .wk-hold > .wk-pair { color:inherit; background:none; border:none; font-size:inherit; padding:0; }
+#allBox .wk-check small .wk-pair { align-items:center; }
+#allBox .v9-sort-controls [data-sudak-arrange] { display:block; padding:3px 1px; }
+#allBox .v11-count { white-space:normal; text-align:center; }
+#allBox .v11-count [lang=ko] { display:block; font:500 10px/1.2 var(--ko); }
+#allBox .v11-etym-label { white-space:normal; }
+#sudak-pip :is(.sp-toolbar,.sp-settings) button small[lang=ko] {
+  display:block; font:500 10px/1.1 var(--ko); opacity:.88; margin:1px 0 0;
+}
+#sudak-pip .sp-toolbar button:not(.sp-tool) { padding:2px; font-size:11px; line-height:1.12; }
+#sudak-pip .sp-toolbar .sp-freeze { line-height:1.18; }
+#sudak-pip .sp-settings .wk-ko { font-size:10px; }
+@media (max-width:360px) {
+  #allBox .v12-summary-shell .v12-summary-head { padding:9px; gap:6px; }
+  #allBox .v12-summary-shell .v12-summary-copy b { font-size:12px; }
+  #allBox .v12-summary-shell .v12-summary-head button { min-width:88px; padding:6px; }
+  #allBox .v9-sort-controls [data-sudak-arrange] { font-size:10.5px; }
+}
+.sm-sub { display:block; margin-top:3px; font:500 11px/1.25 var(--ko); letter-spacing:normal; text-transform:none; opacity:.87; word-break:keep-all; }
+:is(.field label,.study-block-head,.pop,.pwa-panel b) .sm-sub { display:inline; margin:0 0 0 .35em; }
+#scr-sync :is(.btn,.seg button,[data-th]) { height:auto; min-height:42px; white-space:normal; }
+#scr-sync :is(.btn,.seg button,[data-th]) .sm-sub { flex:0 1 auto; }
+:is(#scr-sec,#scr-rocket,#scr-marks) .row .acts button { height:auto; min-height:38px; padding-block:5px; }
+:is(#scr-sec,#scr-rocket,#scr-marks) .row .acts .open { display:block; }
+:is(#scr-sec,#scr-rocket,#scr-marks) .row .acts .sm-sub { font-size:10px; margin-top:2px; }
+#allBox .word-pack-controls > small { white-space:normal; }
+#whoAsk .btn { display:block; min-height:46px; height:auto; padding:5px 3px; }
+#kidLights .kl-refresh { height:auto; min-height:44px; }
+#whoLabel .sm-sub { display:block; margin:3px 0 0; }
+/* Fit both captions without scaling tap targets or making the header taller. */
+#nav #logoBtn b { font:800 15px/1.2 var(--brand); }
+#nav #logoBtn b [lang=ko] { font:400 12px/1.2 var(--ko); }
+#nav #navSub { font:700 10px/1.3 var(--sys); letter-spacing:0; text-transform:none; }
+#nav .v10-hard-save,.rbar .v10-hard-save { font:700 9px/1.16 var(--sys); padding:0; letter-spacing:-.3px; }
+.v10-hard-save [lang=ko] { display:block; font:500 10px/1.2 var(--ko); margin-top:1px; }
+#strip .lb, #strip .it > span { font:700 10.5px/1.2 var(--sys); text-align:center; }
+#strip [lang=ko] { display:block; font:400 10px/1.25 var(--ko); }
+#strip .it { margin-right:9px; }
+#strip .it img { width:22px; height:22px; margin-right:4px; }
+#strip .it:last-child { margin-right:0; }
+#scr-sec .study-block-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; }
+#scr-sec .study-block-head .btn { display:block; height:auto; padding:6px 8px; font:700 13px/1.2 var(--sys); }
+#scr-sec .study-block-head .btn .sm-sub { display:block; margin:2px 0 0; }
+#scr-sec .study-block-head label { display:grid; grid-template-columns:auto auto; align-items:center; font:600 13px/1.2 var(--sys); gap:0 5px; }
+#scr-sec .study-block-head label span { grid-row:2; font-size:11px; }
+#scr-sec .study-block-head select { grid-column:2; grid-row:1/3; }
+#scr-sync :is(.seg button,.btn:not(.nav-grab),[data-th]) .sm-sub { margin:1px 0 0; }
+#scr-sync :is(#liteSeg button,.pwa-panel .btn,#btnSwitch,#btnPush,#btnPull,#btnKeySave,#btnKeyLoad,#btnKeyLink,#btnScan,#btnExport,#btnImport,#saveAppKey,#copyAppKey) { display:block; padding-block:7px; }
+@media (max-width:460px) {
+  #strip .it:nth-child(5) { display:none; }
+}
+@media (max-width:388px) {
+  #strip .it:nth-child(4) { display:none; }
+  #nav #logoBtn b { font-size:13px; }
+  #nav #logoBtn b [lang=ko] { font-size:10px; }
+  #nav #navSub { font-size:9px; letter-spacing:-.1px; }
+  #nav .nav-in { padding:0 5px; gap:0; }
+}
+@media (max-width:350px) {
+  #nav #logoBtn b { font-size:12px; }
+  #nav #logoBtn img { width:25px; height:25px; flex-basis:25px; }
+  #scr-sec .study-block-head { grid-template-columns:1fr auto; }
+  #scr-sec .study-block-head b { grid-row:1; grid-column:1/-1; }
+  #scr-sec .study-block-head label { justify-content:start; }
+}
+/* Reserve the lesson text column for the title and description. On phones
+   put its two actions side by side, below the copy. */
+:is(#scr-sec,#scr-rocket,#scr-marks) .row .meta { overflow-wrap:anywhere; }
+@media (max-width:480px) {
+  :is(#scr-sec,#scr-rocket,#scr-marks) .row .head {
+    display:grid; grid-template-columns:auto minmax(0,1fr); row-gap:10px;
+  }
+  :is(#scr-sec,#scr-rocket,#scr-marks) .row .head .acts {
+    grid-column:1/-1; margin:0; display:flex; flex-direction:row; gap:8px;
+  }
+  :is(#scr-sec,#scr-rocket,#scr-marks) .row .head .acts button {
+    flex:1 1 0; min-width:0; margin:0; padding:5px 3px; min-height:44px; letter-spacing:0;
+  }
+}
+@media (max-width:380px) {
+  #allBox .lv.all .v11-section-head {
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:5px 8px;
+  }
+  #allBox .lv.all .v11-section-icon { grid-area:1/1/3/2; }
+  #allBox .lv.all .v11-section-label { grid-area:1/2/3/3; }
+  #allBox .lv.all .s20-pip-launch { grid-area:1/3; }
+  #allBox .lv.all .v11-count { grid-area:2/3; padding:2px; font-size:9px; }
+  #allBox .lv.all .v11-section-name { font-size:13px; }
+  #allBox .v12-summary-shell .all-sec i { grid-column:2/-1; }
+}

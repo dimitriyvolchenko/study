@@ -169,7 +169,9 @@ function studyExpertReading(sectionId, item) {
     var source = sourceInfo(code, description);
     var preview = includeExcerpt && source.excerpt
       ? '<p class="s19-reading-text">' + esc(source.excerpt) + '</p>' : '';
-    return preview + '<a class="s19-source-link" href="' + esc(source.href) + '">' + source.label + '</a>';
+    const korean = {'Open chapter':'장 열기','Open assignment':'과제 열기','Open lesson':'수업 열기'};
+    return preview + '<a class="s19-source-link" href="' + esc(source.href) + '">' + source.label +
+      '<small lang="ko"> · ' + korean[source.label] + '</small></a>';
   }
 
   function inExpertology(sectionId) {
@@ -188,7 +190,7 @@ function studyExpertReading(sectionId, item) {
     card.classList.add('s19-expertology');
     if (reading) {
       var count = card.querySelector('.v11-count');
-      if (count) count.textContent = 'Чтение';
+      if (count) count.innerHTML = 'Reading <span lang="ko">읽기</span>';
       card.querySelectorAll('ol, [data-chk], .ap-lv').forEach(function (element) { element.remove(); });
     }
     card.querySelector('.ap-foot').insertAdjacentHTML('beforebegin', materialHTML(code, entry.it.d, reading));

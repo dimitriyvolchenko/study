@@ -125,3 +125,36 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
   .wk-dialog header p { max-height:28px; }
   #week-catalog .wk-fixed { grid-template-columns:1fr 1fr; padding:5px; }
 }
+
+/* English labels and their Korean reading share one component across the planner. */
+.wk-pair {
+  display:inline-flex; flex-direction:column; min-width:0; max-width:100%;
+  vertical-align:baseline; gap:2px; text-transform:none;
+}
+.wk-pair > .wk-ko {
+  font:500 12px/1.35 var(--sys); letter-spacing:normal; word-break:keep-all;
+  color:inherit; opacity:.87;
+}
+:is(.wk-hero h1,.wk-day h2,.wk-dialog h2,.wk-empty h2,.wk-tile strong,
+    .wk-nav small,.wk-lesson,.wk-item,.wk-pin,.wk-tile > small,#week-picker header p) .wk-pair {
+  flex-flow:row wrap; align-items:baseline; gap:1px 7px;
+}
+:is(.wk-hero h1,.wk-day h2,.wk-dialog h2,.wk-empty h2) .wk-ko { font-size:14px; font-weight:600; }
+.wk-hero h1 .wk-ko { font-size:17px; }
+.wk-nav button { padding:3px 0; }
+.wk-nav small .wk-pair { justify-content:center; }
+.wk-nav b .wk-pair { gap:0; }
+.wk-bars button { grid-template-rows:34px 24px 36px 23px; }
+.wk-bars .wk-pair { gap:0; }
+.wk-day header { align-items:flex-start; }
+.wk-day header small .wk-pair { flex-flow:row wrap; align-items:baseline; gap:1px 7px; }
+.wk-day header h2 { margin-block:3px; }
+.wk-tile-head small .wk-pair { flex-flow:row wrap; align-items:baseline; gap:1px 7px; }
+.wk-day .wk-lesson { grid-template-columns:clamp(73px,21vw,94px) minmax(0,1fr) 21px; gap:8px; }
+.wk-export, .wk-export * { text-transform:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+.wk-export .wk-en { font-size:16px; }
+.wk-dialog footer [role=status] { max-height:14dvh; overflow:auto; }
+#week-catalog input::placeholder { font-size:14px; }
+@media (max-height:520px) {
+  .wk-nav b .wk-pair { flex-direction:row; align-items:baseline; gap:7px; }
+}

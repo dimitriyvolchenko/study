@@ -167,7 +167,16 @@ function pipButton(action, label, icon, className) {
   button.title = label;
   button.className = className || '';
   if (icon) button.innerHTML = pipIcon(action);
-  else button.textContent = label;
+  else {
+    button.textContent = label;
+    const ko = {reset:'초기화',done:'완료',full:'전체 목록',one:'한 단어'}[action];
+    if (ko) {
+      const sub = document.createElement('small');
+      sub.lang = 'ko';
+      sub.textContent = ko;
+      button.appendChild(sub);
+    }
+  }
   return button;
 }
 function focusPip(node) {
@@ -178,7 +187,7 @@ function pipControls(card) {
   const code = card.dataset.apcode || card.dataset.v9Code;
   const head = card.querySelector('.v11-section-head');
   if (!head || !code || head.querySelector('.s20-pip-launch')) return;
-  const button = pipButton('launch', 'Открыть ' + code + ' под видео PiP', true, 's20-pip-launch');
+  const button = pipButton('launch', 'Open ' + code + ' under the PiP video · 화면 속 화면', true, 's20-pip-launch');
   button.append(document.createTextNode('PiP'));
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-expanded', 'false');
@@ -210,10 +219,10 @@ function selectPipCard(card, entries, index) {
     const item = v7Item(a.code);
     const excerpt = card.querySelector('.s19-reading-text');
     a.reading.textContent = [item && item.title, excerpt ? excerpt.textContent : item && item.desc,
-      'В этом подразделе нет слов для заучивания.'].filter(Boolean).join('\n\n');
+      'No words in this lesson. · 이 수업에는 단어가 없습니다.'].filter(Boolean).join('\n\n');
     a.reading.scrollTop = 0;
   }
-  a.heading.textContent = card.querySelector('.v11-section-name')?.textContent || 'Судак';
+  a.heading.textContent = card.querySelector('.v11-section-name')?.textContent || 'Sudak';
   a.heading.append(a.count);
   // Lesson, Learned and Arrange are bound to a specific source card.
   const actions = window.SudakCardActions.create(card);
@@ -285,8 +294,8 @@ function renderPipPage() {
   a.single.setAttribute('aria-pressed', String(a.one));
   a.single.disabled = !a.entries.length;
   updatePipArrows(a);
-  a.prev.title = a.one ? 'Предыдущее слово' : 'Предыдущая карточка';
-  a.next.title = a.one ? 'Следующее слово' : 'Следующая карточка';
+  a.prev.title = a.one ? 'Previous word · 이전 단어' : 'Previous card · 이전 카드';
+  a.next.title = a.one ? 'Next word · 다음 단어' : 'Next card · 다음 카드';
   a.prev.setAttribute('aria-label', a.prev.title);
   a.next.setAttribute('aria-label', a.next.title);
   a.count.textContent = a.code + (a.one ? ' · ' + (a.index + 1) + ' / ' + a.entries.length : '');
@@ -322,7 +331,7 @@ function renderPipPage() {
       const note = document.createElement('details');
       note.className = 'sp-origin';
       const summary = document.createElement('summary');
-      summary.title = 'Этимология · ' + entry.target;
+      summary.title = 'Origin · 어원 · ' + entry.target;
       summary.textContent = entry.etymology;
       note.append(summary);
       copy.append(note);
@@ -456,9 +465,9 @@ function schedulePipLayout() {
 function buildPipSettings(a) {
   const panel = a.settings;
   a.sliders = {};
-  [['size','Размер видео',350], ['x','По горизонтали',0], ['y','По вертикали',0]].forEach(([k, caption, min]) => {
+  [['size','Video size',350], ['x','Horizontal',0], ['y','Vertical',0]].forEach(([k, caption, min]) => {
     const label = document.createElement('label');
-    label.append(document.createTextNode(caption));
+    label.innerHTML = StudyWeek.pair(caption, {size:'동영상 크기',x:'가로',y:'세로'}[k]);
     const input = document.createElement('input');
     input.type = 'range';
     input.min = min;
@@ -476,8 +485,8 @@ function buildPipSettings(a) {
     panel.append(label);
   });
   const footer = document.createElement('footer');
-  const reset = pipButton('reset', 'Как на скриншоте');
-  const done = pipButton('done', 'Готово');
+  const reset = pipButton('reset', 'Reset');
+  const done = pipButton('done', 'Done');
   reset.onclick = () => {
     a.geometry = null;
     try { localStorage.removeItem(percentKey + a.orientation); } catch (_) {}
@@ -495,11 +504,11 @@ function togglePipSettings(show) {
 }
 
 function bindPipFreeze(a) {
-  const button = pipButton('freeze', 'Заблокировать экран Study', false, 'sp-freeze');
-  const caption = document.createElement('span');
+  const button = pipButton('freeze', 'Lock screen · 화면 잠금', false, 'sp-freeze');
+  const caption = document.createElement('small');
   caption.lang = 'ko';
   caption.textContent = '화면 잠금';
-  button.replaceChildren(caption);
+  button.replaceChildren('Lock',caption);
   button.setAttribute('aria-pressed', 'false');
   const capture = {capture: true, passive: false};
   const events = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture',
@@ -524,8 +533,9 @@ function bindPipFreeze(a) {
     a.frozen = frozen;
     a.dialog.classList.toggle('sp-frozen', frozen);
     button.setAttribute('aria-pressed', String(frozen));
+    button.firstChild.nodeValue = frozen ? 'Unlock · 3s' : 'Lock';
     caption.textContent = frozen ? '3초 눌러 해제' : '화면 잠금';
-    button.title = frozen ? 'Удерживайте три секунды, чтобы разблокировать экран' : 'Заблокировать экран Study';
+    button.title = frozen ? 'Hold for 3s to unlock · 3초 눌러 해제' : 'Lock screen · 화면 잠금';
     button.setAttribute('aria-label', button.title);
     focusPip(button);
     if (!frozen && a.refreshAfterUnlock) syncPipCard();
@@ -601,8 +611,8 @@ function openPip(card) {
   dialog.setAttribute('aria-labelledby', 'sp-heading');
   dialog.innerHTML = '<div class="sp-video"></div><div class="sp-connector" aria-hidden="true"></div>' +
     '<section class="sp-study"><header class="sp-heading"><h2 id="sp-heading"></h2></header>' +
-    '<ol class="sp-words" aria-label="Слова подраздела" aria-live="polite"></ol><p class="sp-reading" hidden></p></section>' +
-    '<div class="sp-settings" role="group" aria-label="Положение рамки видео" hidden></div>';
+    '<ol class="sp-words" aria-label="Lesson words · 수업 단어" aria-live="polite"></ol><p class="sp-reading" hidden></p></section>' +
+    '<div class="sp-settings" role="group" aria-label="Video frame position · 동영상 프레임 위치" hidden></div>';
   const find = selector => dialog.querySelector(selector);
   const a = pip = {dialog, one: false, tick: 0, words: [],
     profile: CURP, video: find('.sp-video'), line: find('.sp-connector'), panel: find('.sp-study'), list: find('.sp-words'),
@@ -614,12 +624,12 @@ function openPip(card) {
   a.toolbar = document.createElement('div');
   a.toolbar.className = 'sp-toolbar';
   const nav = document.createElement('nav');
-  nav.setAttribute('aria-label', 'Карточки и слова');
+  nav.setAttribute('aria-label', 'Cards and words · 카드와 단어');
   a.full = pipButton('full', 'Full list');
   a.single = pipButton('one', 'One');
   a.full.lang = a.single.lang = 'en';
-  a.prev = pipButton('previous', 'Предыдущая карточка', true);
-  a.next = pipButton('next', 'Следующая карточка', true);
+  a.prev = pipButton('previous', 'Previous card · 이전 카드', true);
+  a.next = pipButton('next', 'Next card · 다음 카드', true);
   a.full.onclick = () => { if (a.one) { a.one = false; renderPipPage(); } };
   a.single.onclick = () => { if (!a.one) { a.one = true; renderPipPage(); } };
   a.prev.onclick = () => stepPip(-1);
@@ -632,10 +642,10 @@ function openPip(card) {
   a.controls.append(a.toolbar);
   a.video.append(a.topFrame.svg, a.controls);
   a.panel.prepend(a.cardFrame.svg);
-  a.align = pipButton('align','Подогнать рамку под видео', true, 'sp-tool');
+  a.align = pipButton('align','Fit video frame · 동영상 프레임 조정', true, 'sp-tool');
   a.align.setAttribute('aria-expanded','false');
   a.align.onclick = () => togglePipSettings(a.settings.hidden);
-  const close = pipButton('close','Вернуться в Судак', true, 'sp-tool');
+  const close = pipButton('close','Back to Sudak · 수다크로 돌아가기', true, 'sp-tool');
   close.onclick = () => closePip(true);
   a.toolbar.append(a.align, close);
   buildPipSettings(a);

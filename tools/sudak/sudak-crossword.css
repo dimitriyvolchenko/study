@@ -11,7 +11,7 @@
   background:#496c54; pointer-events:none;
 }
 .sdx-launch.sdx-holding::before { transform:scaleX(1); transition:transform 2s linear; }
-.sdx-launch strong { font:700 28px/1.18 var(--ko,system-ui,sans-serif); letter-spacing:.03em; }
+.sdx-launch strong { font:700 22px/1.18 var(--sys,system-ui,sans-serif); letter-spacing:.03em; }
 .sdx-launch small { font:500 13px/1.3 var(--sys,system-ui,sans-serif); color:#e3e5d6; }
 html.sdx-open, html.sdx-open body {overflow:hidden; overscroll-behavior:none;}
 /* Match the PiP study view independently of the app's light or dark theme. */
@@ -29,6 +29,13 @@ html.sdx-open, html.sdx-open body {overflow:hidden; overscroll-behavior:none;}
 .sdx-dialog [hidden] {display:none!important;}
 .sdx-dialog * {box-sizing:border-box;}
 .sdx-dialog button {font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.sdx-dialog .sdx-ko {
+  display:block; margin-top:1px; font:500 10px/1.15 var(--ko,system-ui,sans-serif);
+  color:inherit; opacity:.86; word-break:keep-all;
+}
+.sdx-dialog button, .sdx-dialog button *, .sdx-launch * {
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
 .sdx-dialog button:disabled {cursor:default;opacity:.55;}
 .sdx-dialog :is(button,select,input,summary,[tabindex]):focus-visible,.sdx-launch:focus-visible {outline:2px solid #fff;outline-offset:-2px;}
 .sdx-film-stage {
@@ -46,8 +53,10 @@ html.sdx-open, html.sdx-open body {overflow:hidden; overscroll-behavior:none;}
 .sdx-dialog .sdx-text-btn,.sdx-dialog .sdx-link,.sdx-dialog .sdx-solid-btn,.sdx-dialog .sdx-step {
   border:0;background:transparent;color:inherit;border-radius:6px;font-size:12px;font-weight:600;min-height:32px;padding:3px 6px;
 }
-.sdx-header .sdx-text-btn:first-child::before {content:'‹ ';font-size:15px;}
-.sdx-header .sdx-text-btn:last-child::after {content:' ›';font-size:15px;}
+.sdx-header .sdx-text-btn {position:relative;padding-inline:10px;}
+.sdx-header .sdx-text-btn::before,.sdx-header .sdx-text-btn::after {position:absolute;top:50%;transform:translateY(-50%);}
+.sdx-header .sdx-text-btn:first-child::before {content:'‹ ';left:1px;font-size:15px;}
+.sdx-header .sdx-text-btn:last-child::after {content:' ›';right:1px;font-size:15px;}
 .sdx-grid-tools,.sdx-summary {display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;}
 .sdx-summary {color:var(--sdx-soft);font-size:11px;}
 .sdx-progress {white-space:nowrap;color:var(--sdx-ink);font-variant-numeric:tabular-nums;}
@@ -55,7 +64,7 @@ html.sdx-open, html.sdx-open body {overflow:hidden; overscroll-behavior:none;}
 .sdx-meter::-webkit-progress-bar {background:#454545;}
 .sdx-meter::-webkit-progress-value {background:#eaeaea;}
 .sdx-meter::-moz-progress-bar {background:#eaeaea;}
-.sdx-dialog .sdx-link {font-size:11px;text-decoration:underline;text-underline-offset:2px;}
+.sdx-dialog .sdx-link {font-size:11px;border:1px solid var(--sdx-line);margin-block:2px;}
 .sdx-storage,.sdx-empty {margin:0;padding:6px 12px;color:var(--sdx-soft);font-size:12px;}
 .sdx-storage {border-bottom:1px solid #444;}
 .sdx-empty {padding:24px 12px;text-align:center;}
@@ -92,15 +101,14 @@ html.sdx-open, html.sdx-open body {overflow:hidden; overscroll-behavior:none;}
 .sdx-cluebar {grid-column:1 / -1;gap:4px;justify-content:space-between;}
 .sdx-clue-labels,.sdx-meta {min-width:0;gap:4px;}
 .sdx-number {font-weight:750;white-space:nowrap;}
-.sdx-meta {color:var(--sdx-soft);font-size:10px;overflow:hidden;text-overflow:ellipsis;}
-.sdx-meta span+span:not(:empty)::before {content:'· ';}
+.sdx-meta {gap:8px;color:var(--sdx-soft);font-size:10px;overflow:hidden;text-overflow:ellipsis;}
 .sdx-direction-controls {gap:0;}
 .sdx-dialog .sdx-step,.sdx-dialog .sdx-select {
   position:relative;display:inline-grid;place-items:center;min-width:25px;min-height:22px;padding:0 3px;
   border:0;background:none;color:inherit;
 }
-.sdx-dialog .sdx-step {font:500 20px/1 system-ui,sans-serif;}
-.sdx-dialog .sdx-select {cursor:pointer;font-size:11px;color:var(--sdx-soft);}
+.sdx-dialog .sdx-step {min-height:24px;font:500 20px/1 system-ui,sans-serif;}
+.sdx-dialog .sdx-select {line-height:1;cursor:pointer;font-size:11px;color:var(--sdx-soft);}
 .sdx-clue-detail {grid-column:1;min-width:0;}
 .sdx-clue-detail summary {list-style:none;cursor:pointer;}
 .sdx-clue-detail summary::-webkit-details-marker {display:none;}

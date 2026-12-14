@@ -4,13 +4,17 @@ from pathlib import Path
 
 from .answer_embed import embed_answers
 from .weekly_navigation import embed_navigation
+from .sudak_motion import embed_motion
+from .menu_shell import embed_menu
+from .account_menu import embed_accounts
 
 SOURCE = Path(__file__).resolve().parent
 SCRIPTS = ("sudak-answer-input.js", "sudak-crossword-engine.js", "sudak-glass.js", "sudak-crossword.js",
            "sudak-expertology.js", "sudak-widgets.js", "weekly-plan.js", "weekly-export.js",
            "weekly-checking.js", "weekly-packs.js", "weekly-habits.js", "sudak-integration.js")
 STYLES = ("sudak-glass.css", "sudak-crossword.css", "sudak-expertology.css", "sudak-widgets.css",
-          "weekly-navigation.css", "weekly-packs.css", "weekly-checking.css", "weekly-habits.css")
+          "weekly-navigation.css", "weekly-packs.css", "weekly-checking.css", "weekly-habits.css",
+          "sudak-motion.css", "study-menu.css")
 
 
 def embed_block(html, content, start, end, anchor):
@@ -47,6 +51,14 @@ def embed_sudak(html):
                         "window.StudyBoxOrder={saved:saved,ordered:ordered,move:move};")
     html = html.replace("if(it.div||!it.c||it.guide||!(PACKS[it.c]||[]).length)return;",
                         "if(it.div||!it.c||((it.guide||!(PACKS[it.c]||[]).length)&&!studyExpertReading(sec.id,it)))return;")
+    html = embed_motion(html)
+    html = embed_menu(html)
+    html = embed_accounts(html)
+    menu = (SOURCE / "study-menu.js").read_text(encoding="utf-8").strip()
+    if "</script" in menu.lower():
+        raise ValueError("Unsafe closing tag in menu source")
+    html = embed_block(html, "<script>\n" + menu + "\n</script>",
+                       "<!-- STUDY MENU START -->", "<!-- STUDY MENU END -->", "</head>")
     # Upgrade existing single-file releases before refreshing the embedded Sudak sources.
     for old_build in ("v016-flat-2026-11-17", "v017-sudak-2026-11-23",
                       "v018-sudak-2026-11-23", "v019-sudak-2026-11-27",
@@ -54,16 +66,16 @@ def embed_sudak(html):
                       "v022-sudak-pip-2026-11-29", "v023-sudak-2026-11-30",
                       "v024-sudak-2026-11-30", "v025-french-bashkir-2026-12-01",
                       "v026-sudak-pip-2026-12-07",
-                      "v027-sudak-pip-2026-12-11"):
-        html = html.replace(old_build, "v028-weekly-packs-2026-12-13")
+                      "v027-sudak-pip-2026-12-11", "v028-weekly-packs-2026-12-13"):
+        html = html.replace(old_build, "v029-sudak-menu-2026-12-14")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
                       "Study v022 · Sudak PiP · 29.11.2026", "Study v023 · Sudak · 30.11.2026",
                       "Study v024 · Sudak · 30.11.2026", "Study v025 · Français / Башҡортса · 01.12.2026",
                       "Study v026 · Sudak PiP · 07.12.2026",
-                      "Study v027 · Sudak PiP · 11.12.2026"):
-        html = html.replace(old_label, "Study v028 · Weekly Packs · 13.12.2026")
+                      "Study v027 · Sudak PiP · 11.12.2026", "Study v028 · Weekly Packs · 13.12.2026"):
+        html = html.replace(old_label, "Study v029 · Sudak Menu · 14.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

@@ -1,0 +1,5 @@
+/* A reordered card is not a reliable anchor for the document's scroll position. */
+#sudakSortList { overflow-anchor: none; }
+/* Reserve the live region, so a save confirmation never pushes the cards down. */
+#allBox .v9-sort-status,
+#allBox .v9-sort-status:empty { min-height: 1.5em; line-height: 1.5; margin: 0 0 3px; }

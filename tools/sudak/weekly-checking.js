@@ -1,7 +1,11 @@
 // Mixed, per-day practice. Lesson attempts and individual pack scores stay independent.
 (function () {
   'use strict';
-  const labels = {en: 'Английский', fr: 'Французский', ba: 'Башкирский', ru: 'Русский'};
+  const {pair} = window.StudyWeek;
+  const labels = {
+    en:pair('English','영어'), fr:pair('French','프랑스어'),
+    ba:pair('Bashkir','바시키르어'), ru:pair('Russian','러시아어')
+  };
   let active;
 
   function mixed(indices) {
@@ -40,7 +44,7 @@
         const answers = [entry.target, ...(entry.alt || [])];
         let cue = conceal(entry.translation, answers), hint = conceal(clar, answers);
         if (!cue || cue === '…') {
-          cue = hint || conceal(PACKS[code]?.[i]?.[0], answers) || 'Слово № ' + (i + 1);
+          cue = hint || conceal(PACKS[code]?.[i]?.[0], answers) || 'Word ' + (i + 1) + ' · 단어 ' + (i + 1);
           hint = '';
         }
         words.push({...entry, lang, cue, hint: hint === cue || hint === '…' ? '' : hint});
@@ -69,17 +73,17 @@
     const origin = document.activeElement;
     const dialog = document.createElement('dialog');
     dialog.id = 'sudak-checking';
-    dialog.lang = 'ru';
+    dialog.lang = 'en';
     dialog.setAttribute('aria-labelledby', 'wc28-heading');
     dialog.setAttribute('aria-modal', 'true');
     dialog.innerHTML = '<div class="wc28-wrap">' +
-      '<header><h2 id="wc28-heading" lang="en">Checking</h2>' +
-      '<button type="button" data-checking="close" aria-label="Вернуться в Судак">✕</button></header>' +
+      '<header><h2 id="wc28-heading">'+pair('Checking','복습 테스트')+'</h2>' +
+      '<button type="button" data-checking="close" aria-label="Back to Sudak">✕</button></header>' +
       '<div class="wc28-stage"></div></div>';
     const stage = dialog.querySelector('.wc28-stage');
     const button = name => dialog.querySelector('[data-checking="' + name + '"]');
     const refocus = el => el?.focus({preventScroll: true});
-    const note = missing.length ? '<p class="wc28-note">Без заданий для проверки · ' +
+    const note = missing.length ? '<p class="wc28-note">' + pair('No questions for','문제가 없는 수업') + ' · ' +
       missing.map(esc).join(', ') + '</p>' : '';
     const viewport = window.visualViewport;
     let round, restored = false;
@@ -147,22 +151,22 @@
       const r = round;
       const idx = r.order[r.index], word = words[idx], done = r.marks[idx] !== null;
       const position = r.index + 1, total = r.order.length;
-      const label = labels[word.lang] || 'Ответ';
+      const label = labels[word.lang] || pair('Answer','답');
       stage.innerHTML = '<div class="wc28-meta"><span>' +
-        (r.retry ? 'Работа над ошибками' : 'Проверка знаний') +
+        (r.retry ? pair('Review mistakes','오답 복습') : pair('Word quiz','단어 퀴즈')) +
         '</span><b>' + position + ' / ' + total + '</b></div>' +
-        '<progress aria-label="Пройдено" value="' + (r.index + Number(done)) + '" max="' + total + '"></progress>' +
-        '<section class="wc28-card"><div class="wc28-tags"><span>' + esc(label) + '</span><b>' + esc(word.code) + '</b></div>' +
+        '<progress aria-label="Quiz progress" value="' + (r.index + Number(done)) + '" max="' + total + '"></progress>' +
+        '<section class="wc28-card"><div class="wc28-tags">' + label + '<b>' + esc(word.code) + '</b></div>' +
         '<label id="wc28-cue" for="wc28-answer"' + (word.cue.length > 54 ? ' class="wc28-long"' : '') + '>' + esc(word.cue) + '</label>' +
         (word.hint ? '<p class="wc28-hint">' + esc(word.hint) + '</p>' : '') +
         '<div class="wc28-row"><input type="text" id="wc28-answer" autocomplete="off" autocapitalize="off" ' +
-        'autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Ответ…" lang="' + esc(word.lang) + '">' +
-        '<button data-checking="submit" type="button" aria-label="Проверить ответ">✓</button>' +
-        '<button data-checking="next" type="button" aria-label="Пропустить">→</button></div>' +
+        'autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Answer · 답" lang="' + esc(word.lang) + '">' +
+        '<button data-checking="submit" type="button" aria-label="Check answer">✓</button>' +
+        '<button data-checking="next" type="button" aria-label="Skip">→</button></div>' +
         '<div role="status" aria-live="polite" class="wc28-feedback"></div>' +
-        '<button type="button" data-checking="reveal">Показать ответ</button></section>' +
-        '<p class="wc28-note wc28-guide">✓ Проверить · → Пропустить</p>' + note +
-        (restored ? '<button type="button" data-checking="reset">Начать заново</button>' : '');
+        '<button type="button" data-checking="reveal">' + pair('Show answer','정답 보기') + '</button></section>' +
+        '<p class="wc28-note wc28-guide">' + pair('✓ Check · → Skip','✓ 확인 · → 건너뛰기') + '</p>' + note +
+        (restored ? '<button type="button" data-checking="reset">' + pair('Start over','처음부터 다시 시작') + '</button>' : '');
       const input = stage.querySelector('input');
       const submit = button('submit'), next = button('next'), reveal = button('reveal');
       const feed = stage.querySelector('.wc28-feedback');
@@ -174,12 +178,12 @@
         r.marks[idx] = mark;
         submit.disabled = input.disabled = reveal.hidden = true;
         next.classList.add('wc28-ready');
-        const caption = position === total ? 'К результатам' : 'Следующее слово';
-        next.setAttribute('aria-label', caption);
-        guide.textContent = '→ ' + caption;
+        const [en,ko] = position === total ? ['View results','결과 보기'] : ['Next word','다음 단어'];
+        next.setAttribute('aria-label', en);
+        guide.innerHTML = '→ ' + pair(en, ko);
         stage.querySelector('progress').value = position;
         feed.className = 'wc28-feedback ' + (mark === 2 ? 'wc28-ok' : 'wc28-error');
-        feed.innerHTML = '<span>' + (mark === 2 ? 'Верно!' : 'Правильный ответ') + '</span>' +
+        feed.innerHTML = '<span>' + (mark === 2 ? pair('Correct!', '정답입니다!') : pair('Correct answer', '정답')) + '</span>' +
           '<strong lang="' + esc(word.lang) + '">' + studyPairedWordHTML(word.target, word.ba) + '</strong>' +
           (word.ipa ? '<small>[' + esc(word.ipa) + ']</small>' : '');
         if (!document.hidden) refocus(next);
@@ -197,7 +201,9 @@
         r.miss = mark;
         input.setAttribute('aria-invalid', 'true');
         feed.className = 'wc28-feedback wc28-error';
-        feed.textContent = (mark === 1 ? 'Почти! Проверь написание.' : 'Попробуй ещё раз.') + ' Попытка ' + r.tries;
+        feed.innerHTML = pair(
+          (mark === 1 ? 'Almost! Check your spelling.' : 'Try again.') + ' · Attempt ' + r.tries,
+          (mark === 1 ? '거의 맞았어요! 철자를 확인하세요.' : '다시 시도하세요.') + ' · ' + r.tries + '번째 시도');
         input.focus();
         feed.scrollIntoView({block: 'nearest'});
       }
@@ -251,12 +257,12 @@
         autoSave();
         window.dispatchEvent(new CustomEvent('study-checking-complete', {detail: result}));
       }
-      stage.innerHTML = '<section class="wc28-card wc28-results"><h3 tabindex="-1">Проверка завершена</h3>' +
-        '<div class="wc28-score">' + ok + ' / ' + words.length + '</div><p>Правильных ответов</p>' +
-        (missed.length ? '<button type="button" data-checking="retry">Повторить ошибки · ' + missed.length + '</button>' : '') +
-        '<button type="button" data-checking="restart">Пройти заново</button>' +
-        '<button type="button" data-checking="return">Вернуться в Судак</button></section>' + note +
-        (missed.length ? '<h3>Стоит повторить</h3><ul>' + missed.map(i => {
+      stage.innerHTML = '<section class="wc28-card wc28-results"><h3 tabindex="-1">' + pair('Quiz complete','퀴즈 완료') + '</h3>' +
+        '<div class="wc28-score">' + ok + ' / ' + words.length + '</div><p>' + pair('Correct answers','맞힌 문제 수') + '</p>' +
+        (missed.length ? '<button type="button" data-checking="retry">' + pair('Retry mistakes · ' + missed.length, '오답 다시 풀기 · ' + missed.length) + '</button>' : '') +
+        '<button type="button" data-checking="restart">' + pair('Take the quiz again','다시 풀기') + '</button>' +
+        '<button type="button" data-checking="return">' + pair('Back to Sudak','수다크로 돌아가기') + '</button></section>' + note +
+        (missed.length ? '<h3>' + pair('Words to review','복습할 단어') + '</h3><ul>' + missed.map(i => {
           const word = words[i];
           return '<li><b lang="' + esc(word.lang) + '">' + studyPairedWordHTML(word.target, word.ba) + '</b>' +
             '<small>' + esc(word.code) + ' · ' + esc(word.translation || word.cue) + '</small></li>';
@@ -285,8 +291,8 @@
     else { dialog.setAttribute('role', 'dialog'); dialog.setAttribute('open', ''); }
     fit();
     if (!words.length) {
-      stage.innerHTML = '<section class="wc28-card"><h3>Нет слов для проверки</h3>' +
-        '<p>Добавь в Судак хотя бы один подраздел со словами.</p></section>' + note;
+      stage.innerHTML = '<section class="wc28-card"><h3>' + pair('No words to review','복습할 단어가 없습니다') + '</h3>' +
+        '<p>' + pair('Add a lesson with words to Sudak.','단어가 있는 수업을 수다크에 추가하세요.') + '</p></section>' + note;
       return;
     }
     restoreDraft();

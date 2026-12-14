@@ -1,7 +1,12 @@
-"""Upgrade the six-tab shell and keep the wallpaper studio inside Cloud."""
+"""Upgrade the offline shell, keeping the wallpaper studio and Habits in Cloud."""
 
 
 def embed_navigation(html):
+    if 'id="cloudHabits"' in html:
+        return html
+    if 'id="cloudWallpapers"' in html:
+        return _cloud_habits(html)
+
     def replace(old, new):
         nonlocal html
         if new in html:
@@ -70,4 +75,153 @@ def embed_navigation(html):
     replace(" if(V7_ROUTES.indexOf(h)>=0){var first=v7TabOrder()[0];",
             """ if(h==='#/packs'||h==='#/sync'){v7UserNavigated=true;return;}
  if(V7_ROUTES.indexOf(h)>=0){var first=v7TabOrder()[0];""")
-    return html
+    return _cloud_habits(html)
+
+
+def _cloud_habits(html):
+    """Migrate the v028 shell once. All profile data and progress keys stay intact."""
+    # The embedded packages, stories and lesson sources occupy almost 20 MB.
+    # Keep them out of both the string matches and the intermediate copies.
+    start = html.index('<div class="kbg"')
+    lessons = html.index('<script type="text/plain" data-tpl-src=', start)
+    script = html.index('function placeHabits(hash){', lessons)
+    prefix, content = html[:start], html[lessons:script]
+    html = html[start:lessons] + html[script:]
+
+    def patch(old, new):
+        nonlocal html
+        if html.count(old) != 1:
+            raise ValueError("Unexpected Study shell: " + old[:80])
+        html = html.replace(old, new, 1)
+
+    def take(start, end, replacement=""):
+        nonlocal html
+        first = html.index(start)
+        last = html.index(end, first)
+        original = html[first:last]
+        html = html[:first] + replacement + html[last:]
+        return original
+
+    # Reuse the original controls, ids and event handlers inside a single Cloud page.
+    take('    <div id="habHomeAnchor">', '    <div class="whozone"')
+    take('  <section class="screen" id="scr-habits">', '  <section class="screen" id="scr-sec">')
+    patch('    <div class="panel cloud-trash" id="cloudTrash"></div>\n', '')
+    tab = take('  <button class="tab" data-tab="#/habits"', '  <button class="tab" data-tab="#/sync"')
+    calendar = tab[tab.index('<svg'):tab.index('</svg>') + 6]
+    studio = '    <div id="wallpaperStudio"></div>'
+    patch(studio, f'''    <div id="habitsPage" lang="en">
+      <div class="habzone" id="habZone" style="display:none">
+        <div class="h-sign"><h2>Habits</h2><span class="ko" lang="ko">습관</span><span class="rule"></span></div>
+        <div id="habBody">
+          <div class="hb-week" id="habWeek"></div>
+          <div id="habGroups"></div>
+          <div id="sectionTracker"></div>
+          <div id="rocketTracker"></div>
+          <div id="wordTracker"></div>
+          <button class="hb-addg" id="habAddG" type="button">+ Group <small class="wh-ko" lang="ko">그룹 추가</small></button>
+        </div>
+      </div>
+      <div class="panel cloud-trash" id="cloudTrash"></div>
+    </div>
+    <button type="button" id="cloudHabits" aria-controls="habitsPage">
+      <span class="cloud-w-mark" aria-hidden="true">{calendar}</span>
+      <span><b>Habits</b><small lang="ko">습관</small></span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+{studio}''')
+    patch('<small>Обои со словами для экрана блокировки</small>', '<small lang="ko">잠금 화면 단어 배경화면</small>')
+    patch(" wallpaperLink.onclick=function(){go('#/sync/w');};", """ wallpaperLink.onclick=function(){go('#/sync/w');};
+ var habitsLink=document.getElementById('cloudHabits');
+ cloud.insertBefore(habitsLink,wallpaperLink);
+ habitsLink.onclick=function(){go('#/sync/habits');};""")
+    take('function placeHabits(hash){', 'function statusEmoji(', '''function isHabitsPage(hash){
+ return hash==="#/sync/habits" || hash==="#/habits";
+}
+''')
+    patch('  placeHabits(h);', '  $("#scr-sync").classList.toggle("show-habits",isHabitsPage(h));')
+    take('  } else if(h==="#/habits"){', '  } else if(h==="#/marks"){', '''  } else if(isHabitsPage(h)){
+    renderHabits();renderHabTrash();show("sync");sub.textContent="Habits · 습관";back.style.visibility="visible";setTab("#/sync");
+''')
+    patch('if(h==="#/sync/w" || h==="#/w"){go("#/sync");return;}',
+          'if(isHabitsPage(h) || h==="#/sync/w" || h==="#/w"){go("#/sync");return;}')
+    patch('!sc.classList.contains("show-wallpapers")) return ghFields();',
+          '!sc.classList.contains("show-wallpapers") && !sc.classList.contains("show-habits")) return ghFields();')
+
+    # The old hide flag concerned the Menu preview only. Keep the actual tracker open.
+    take('function habHideKey(){', 'function habFind(')
+    take('  var h = habData(), today = todayISO(), hid = habHidden();', '  var week = habWeek(habSel);',
+         '''  if(!isHabitsPage(location.hash)) return;
+  var h = habData(), today = todayISO();
+  if(!habSel) habSel = today;
+''')
+    take('var v7BaseHidden=habHidden;', 'function v7TabOrder(){')
+    patch("if((location.hash||'#/')==='#/')renderHabits();", "")
+    patch("  renderStudyTrackers(week);", "  renderStudyTrackers(week);\n  v7RenderRocketTracker(week);")
+
+    # v7TabOrder already filters unknown entries while preserving the other saved slots.
+    patch("'#/rocket', '#/habits', '#/sync'", "'#/rocket', '#/sync'")
+    patch("'#/habits':'Habits',", "")
+    for tab_id, label, ko in (("Home", "Menu", "메뉴"), ("Sudak", "Sudak", "수다크"),
+                              ("Packs", "Packs", "팩"), ("Rocket", "Rocket", "로켓"),
+                              ("Sync", "Cloud", "클라우드")):
+        first = html.index(f'id="tab{tab_id}"')
+        end = html.index("</button>", first)
+        body = html[first:end].rstrip()
+        if 'aria-label=' not in body:
+            body = body.replace('>', f' aria-label="{label}">', 1)
+        html = html[:first] + body + f'<small class="tab-ko" lang="ko">{ko}</small>' + html[end:]
+    patch('<h2>Rocket</h2><span class="rule">', '<h2>Rocket</h2><span class="ko" lang="ko">로켓</span><span class="rule">')
+    patch('<h2>Cloud</h2><span class="ko">배달</span>', '<h2>Cloud</h2><span class="ko" lang="ko">클라우드</span>')
+    patch('home:"Study noodle house", marks:', 'home:"Menu · 메뉴", marks:')
+    patch('sync:"Cloud · 배달"', 'sync:"Cloud · 클라우드"')
+    patch('id="navSub">Study noodle house', 'id="navSub">Menu · 메뉴')
+    patch('sub.textContent = "Sudak · Memory palace"', 'sub.textContent = "Sudak · 수다크"')
+    patch('sub.textContent="Cloud · W"', 'sub.textContent="W · 배경화면"')
+    patch('sub.textContent="Packs · Week"', 'sub.textContent="Packs · 팩"')
+    patch('sub.textContent="Rocket · Selected stages"', 'sub.textContent="Rocket · 로켓"')
+    patch(' var a=v7TabOrder();\n panel.innerHTML=', ''' var a=v7TabOrder(),ko=function(r){return document.querySelector('.tab[data-tab="'+r+'"] .tab-ko').textContent;};
+ panel.innerHTML=''')
+    patch('Saved for this profile and synced through Cloud.</p><div id="navOrderList"',
+          'Saved for this profile and synced through Cloud.<small class="wh-ko" lang="ko">☰를 끌거나 ↑ ↓로 순서를 바꾸세요. 앱을 열면 첫 탭이 표시됩니다. 이 설정은 프로필별로 클라우드에 동기화됩니다.</small></p><div id="navOrderList"')
+    patch("""<b>'+V7_LABELS[r]+(i===0?' <small>Start tab</small>':'')+'</b>""",
+          """<b>'+V7_LABELS[r]+'<small lang="ko">'+ko(r)+'</small>'+(i===0?'<small>Start tab · <span lang="ko">시작 탭</span></small>':'')+'</b>""")
+    patch("""Start: '+V7_LABELS[a[0]]+'</p></div>';""",
+          """Start · '+V7_LABELS[a[0]]+'<small class="wh-ko" lang="ko">시작 탭 · '+ko(a[0])+'</small></p></div>';""")
+    # Keep native prompts and all user-supplied titles. Only static UI text is translated.
+    for en, ko in (
+        ('Rename the habit. Leave empty to delete it.', '습관 이름을 변경하세요. 비워 두면 삭제됩니다.'),
+        ('» with all its days?', '이 습관과 모든 기록을 삭제할까요?'),
+        ('Rename the group. Leave empty to delete it.', '그룹 이름을 변경하세요. 비워 두면 삭제됩니다.'),
+        ('" + f.g.items.length + " habits?', '이 그룹과 모든 습관을 삭제할까요?'),
+    ):
+        patch(en, en + r'\n' + ko)
+    patch('New habit in «" + f.g.title + "»:', r'New habit in «" + f.g.title + "»\n새 습관 이름')
+    patch('» (one emoji):', r'» (one emoji)\n이모지 하나를 입력하세요')
+    patch('Name of the new group:', r'Name of the new group\n새 그룹 이름')
+    patch('No habits yet: press + to add one.', 'Press + to add a habit.<small class="wh-ko" lang="ko">+를 눌러 습관을 추가하세요.</small>')
+    patch('Habits recycle bin</span><span class="ko">휴지통', 'Habits recycle bin</span><span class="ko" lang="ko">습관 휴지통')
+    patch("""'+g.items.length+' habits</small>""", """'+g.items.length+' habits · <span lang="ko">습관 '+g.items.length+'개</span></small>""")
+    patch('>Restore</button></div>', '>Restore <small lang="ko">복원</small></button></div>')
+    patch('The recycle bin is empty.</p>', 'The recycle bin is empty.<small class="wh-ko" lang="ko">휴지통이 비어 있습니다.</small></p>')
+    patch("var title=word?'Word Pack':'Sections';",
+          """var title=word?'Word packs <small class="wh-ko" lang="ko">단어 팩</small>':'Sections <small class="wh-ko" lang="ko">섹션</small>';""")
+    section_name = "StudyWeek.pair(StudyMenu.title(s.title),StudyMenu.korean(s))"
+    patch("esc(word?item.title:item.title)",
+          "(word?esc(item.title):StudyWeek.pair(StudyMenu.title(item.title),StudyMenu.korean(item)))")
+    patch("""esc(s.title)+'</button><span class="hb-dots">""", section_name + """+'</button><span class="hb-dots">""")
+    patch("""label=d+' · '+s.title+' · '+c.done+'/'+c.total+' delivered'""",
+          """label=d+' · '+StudyMenu.title(s.title)+' · '+c.done+'/'+c.total+' delivered · 완료'""")
+    patch("esc(s?s.title:sec)", "(s?" + section_name + ":esc(sec))")
+    patch("Word Packs will appear after a mark in Sudak.':'No sections yet.",
+          """Word packs appear after you mark them in Sudak.<small class="wh-ko" lang="ko">수다크에서 표시한 단어 팩이 여기에 나타납니다.</small>':'No sections yet.<small class="wh-ko" lang="ko">아직 섹션이 없습니다.</small>""")
+    patch('<span class="ko">오늘의 비행</span>', '<span class="ko" lang="ko">로켓</span>')
+    patch("v7OpenDialog('Rocket · '+day", "v7OpenDialog('Rocket · 로켓 · '+day")
+    patch("""'+c.done+' / '+c.total+' delivered</p>""",
+          """'+c.done+' / '+c.total+' delivered <small lang="ko">완료</small></p>""")
+    patch('Green = at least one delivery; blue = every planned lesson completed, with two or more deliveries. Tap an emoji back to its starting value to undo today’s delivery.',
+          'Green means one or more deliveries. Blue means you completed all planned lessons, at least two. To undo a delivery, restore its original mark.<small class="wh-ko" lang="ko">초록색은 한 개 이상 완료, 파란색은 두 개 이상 계획한 수업을 모두 완료했다는 뜻입니다. 완료를 취소하려면 원래 표시로 되돌리세요.</small>')
+    patch("statusEmoji(r.mark)||'No mark'", "statusEmoji(r.mark)||'No mark · 표시 없음'")
+    patch('No lessons were ordered for this section on this day.</p>',
+          'No lessons planned here for this day.<small class="wh-ko" lang="ko">이날 이 섹션에 계획한 수업이 없습니다.</small></p>')
+    boundary = html.index('function isHabitsPage(hash){')
+    return ''.join((prefix, html[:boundary], content, html[boundary:]))

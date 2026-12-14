@@ -1,10 +1,11 @@
 /* Calendar dates, rather than the current Sudak filter, determine a day's history. */
 (() => {
   'use strict';
-  const fullDate = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'long'});
-  const shortDate = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short'});
+  const fullDate = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'long'});
+  const shortDate = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short'});
+  const {ko} = StudyWeek;
   const drawRocket = v7RenderRocketTracker;
-  let expandedDate, rocketExpanded = false;
+  let expandedDate;
 
   function make(tag, cls, label) {
     const el = document.createElement(tag);
@@ -13,8 +14,16 @@
     return el;
   }
 
-  function action(cls, text, onClick) {
-    const button = make('button', cls, text);
+  function label(tag, cls, english, korean) {
+    const el = make(tag, cls, english);
+    const sub = make('small', 'wh-ko', korean);
+    sub.lang = 'ko';
+    el.append(sub);
+    return el;
+  }
+
+  function action(cls, text, korean, onClick) {
+    const button = label('button', cls, text, korean);
     button.type = 'button';
     button.onclick = onClick;
     return button;
@@ -46,8 +55,9 @@
     const section = make('section', 'wh-details');
     section.setAttribute('aria-live', 'polite');
     const head = make('div', 'wh-title');
-    head.append(make('strong', '', info.label));
-    if (records.length) head.append(make('span', '', 'Сделано ' + done + ' из ' + records.length));
+    head.append(label('strong', '', info.label, ko.stamp(date) + ' ' + ko.dayName(date)));
+    if (records.length) head.append(label('span', '', done + ' of ' + records.length + ' done',
+      records.length + '개 중 ' + done + '개 완료'));
     section.append(head);
     if (records.length) {
       const track = make('div', 'wh-progress');
@@ -61,37 +71,42 @@
       details.ontoggle = () => {
         if (details.isConnected && date === habSel) expandedDate = details.open ? date : null;
       };
-      details.append(make('summary', '', StudyWeek.packCount(records.length) + ' · ' + StudyWeek.wordCount(words)));
+      details.append(label('summary', '', StudyWeek.packCount(records.length) + ' · ' + StudyWeek.wordCount(words),
+        ko.packCount(records.length) + ' · ' + ko.wordCount(words)));
       records.forEach(r => {
         const row = make('div', 'wh-row');
         const status = make('span', r.done ? 'wh-done' : '', r.done ? '✓' : '○');
-        status.setAttribute('aria-label', r.done ? 'Выполнено' : 'В плане');
+        status.setAttribute('aria-label', r.done ? 'Done · 완료' : 'Planned · 예정');
         const name = make('span');
         const sec = SECBYID[r.sec];
-        name.append(make('small', '', r.code + (sec ? ' · ' + sec.title : '')), make('b', '', r.title));
-        row.append(status, name, make('span', '', r.words || 'Чтение'));
+        const meta = sec ? label('small', '', r.code + ' · ' + StudyMenu.title(sec.title), StudyMenu.korean(sec)) :
+          make('small', '', r.code);
+        name.append(meta, make('b', '', r.title));
+        row.append(status, name, r.words ? make('span', '', r.words) : label('span', '', 'Reading', '읽기'));
         details.append(row);
       });
       section.append(details);
     } else {
-      section.append(make('p', 'wh-empty', 'На этот день заданий нет.'));
+      section.append(label('p', 'wh-empty', 'No lessons planned for this day.', '이날 계획한 수업이 없습니다.'));
     }
     const check = (state.checks || {})['sudak-weekly|' + date];
     if (check && check.n > 0) {
       const result = make('div', 'wh-check');
-      result.append(make('b', '', 'Checking'), make('span', '', 'Верно ' + check.ok + ' из ' + check.n +
-        (check.near ? ' · Почти верно ' + check.near : '')));
+      result.append(label('b', '', 'Checking', '확인'), label('span', '',
+        check.ok + ' of ' + check.n + ' correct' + (check.near ? ' · ' + check.near + ' close' : ''),
+        check.n + '개 중 ' + check.ok + '개 정답' + (check.near ? ' · 거의 정답 ' + check.near + '개' : '')));
       const tested = new Set(Array.isArray(check.codes) ? check.codes : []);
       if (check.n !== words || (tested.size && records.some(r => r.words && !tested.has(r.code)))) {
-        result.append(make('small', '', 'Результат по подборке Судака на момент проверки.'));
+        result.append(label('small', '', 'Results reflect the Sudak list at the time of the check.',
+          '확인 당시의 수다크 목록을 기준으로 한 결과입니다.'));
       }
       section.append(result);
     } else if (words && date <= todayISO()) {
-      section.append(make('p', 'wh-empty', 'Проверка в Судаке ещё не пройдена.'));
+      section.append(label('p', 'wh-empty', 'No Sudak check yet.', '아직 수다크에서 확인하지 않았습니다.'));
     }
     const buttons = make('div', 'wh-actions');
-    buttons.append(action('wh-plan', 'Открыть Packs', () => StudyWeek.showDate(date)));
-    if (date === todayISO()) buttons.append(action('wh-study', 'В Судак', () => go('#/all')));
+    buttons.append(action('wh-plan', 'Open Packs', '팩 열기', () => StudyWeek.showDate(date)));
+    if (date === todayISO()) buttons.append(action('wh-study', 'Open Sudak', '수다크 열기', () => go('#/all')));
     section.append(buttons);
     return section;
   }
@@ -104,26 +119,27 @@
     if (!chosen) return;
     const nav = make('div', 'wh-nav');
     const previous = box.querySelector('[data-hbw="-7"]'), next = box.querySelector('[data-hbw="7"]');
-    previous.setAttribute('aria-label', 'Предыдущая неделя');
-    next.setAttribute('aria-label', 'Следующая неделя');
-    nav.append(previous, make('strong', '', period(week)), next);
+    previous.setAttribute('aria-label', 'Previous week · 지난주');
+    next.setAttribute('aria-label', 'Next week · 다음 주');
+    nav.append(previous, label('strong', '', period(week), ko.stamp(week[0]) + ' – ' + ko.stamp(week[6])), next);
     const caption = make('div', 'wh-caption');
-    caption.append(make('b', '', 'Packs'));
+    caption.append(label('b', '', 'Packs', '팩'));
     if (habSel !== todayISO()) {
-      caption.append(action('wh-now', 'Сегодня', () => { habSel = todayISO(); renderHabits(); }));
+      caption.append(action('wh-now', 'Today', '오늘', () => { habSel = todayISO(); renderHabits(); }));
     } else {
-      caption.append(make('span', '', 'Сегодня'));
+      caption.append(label('span', '', 'Today', '오늘'));
     }
     const grid = make('div', 'wh-grid');
     const key = make('div', 'wh-key');
-    key.append(make('span', '', 'Паки'), make('span', '', 'Слова'));
+    key.append(label('span', '', 'Packs', '팩'), label('span', '', 'Words', '단어'));
     grid.append(key);
     const max = Math.max(1, ...days.map(d => d.words));
     days.forEach((d, i) => {
       const button = box.querySelector('[data-hbd="' + d.date + '"]');
       button.setAttribute('aria-pressed', String(d.date === habSel));
-      button.setAttribute('aria-label', d.label + '. Подразделов ' + d.records.length + ', слов ' + d.words);
-      button.querySelector('small').textContent = StudyWeek.short[i];
+      button.setAttribute('aria-label', [d.label, StudyWeek.packCount(d.records.length), StudyWeek.wordCount(d.words),
+        ko.tiny(d.date), ko.packCount(d.records.length), ko.wordCount(d.words)].join(', '));
+      button.querySelector('small').replaceWith(label('span', 'wh-dow', StudyWeek.short[i], ko.short[i]));
       const graph = make('span', 'wh-bar');
       graph.setAttribute('aria-hidden', 'true');
       const bar = make('i');
@@ -132,7 +148,6 @@
       button.append(graph, make('span', 'wh-packs', d.records.length || '–'), make('span', 'wh-words', d.words || '–'));
       grid.append(button);
     });
-    box.lang = 'ru';
     box.replaceChildren(nav, caption, grid, dayDetails(chosen));
   }
 
@@ -146,21 +161,19 @@
         button.dataset.rocketDay > current && button.classList.contains('missed'));
       if (future.length) {
         future.forEach(button => button.classList.replace('missed', 'wh-future'));
-        const label = make('span', '', 'В плане');
-        label.prepend(make('i', 'wh-future'));
-        tracker.querySelector('.rocket-legend').append(label);
+        const plan = make('span', '', 'Planned');
+        plan.prepend(make('i', 'wh-future'));
+        tracker.querySelector('.rocket-legend').append(plan);
       }
+      const captions = {red:'오늘 예정', green:'1개 이상 완료', blue:'2개 이상 모두 완료', missed:'미완료', 'wh-future':'예정'};
+      tracker.querySelectorAll('.rocket-legend i').forEach(dot => {
+        const text = dot.parentElement;
+        text.replaceChildren(dot, label('b', '', text.textContent, captions[dot.className]));
+      });
     }
-    if (location.hash === '#/habits') drawWeek(week);
-    else {
-      document.getElementById('habWeek').removeAttribute('lang');
-      if (tracker && tracker.firstElementChild) {
-        const compact = make('details', 'wh-rocket');
-        compact.open = rocketExpanded;
-        compact.ontoggle = () => { if (compact.isConnected) rocketExpanded = compact.open; };
-        compact.append(make('summary', '', 'Rocket · ' + period(week)), tracker.firstElementChild);
-        tracker.append(compact);
-      }
-    }
+    document.querySelectorAll('#habZone .hb-cols').forEach(row => {
+      Array.from(row.children).forEach((day, i) => day.replaceChildren(label('span', '', HAB_COLS[i], ko.short[i])));
+    });
+    drawWeek(week);
   };
 })();

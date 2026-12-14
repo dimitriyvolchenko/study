@@ -41,7 +41,7 @@ html.wc28-open, html.wc28-open body { overflow: hidden; overscroll-behavior: non
   background: var(--paper); box-shadow: var(--shadow); text-align: center;
 }
 #sudak-checking .wc28-tags { font-size: 13px; font-weight: 650; color: var(--ink2); }
-#sudak-checking .wc28-tags span { background: var(--paper2); padding: 5px 10px; border-radius: 10px; }
+#sudak-checking .wc28-tags > span { background: var(--paper2); padding: 5px 10px; border-radius: 10px; }
 #sudak-checking .wc28-tags b { font-size: 12px; letter-spacing: .03em; }
 #wc28-cue {
   display: block; font-weight: 730; font-size: clamp(23px,6.2vw,29px);
@@ -93,3 +93,11 @@ html.wc28-open, html.wc28-open body { overflow: hidden; overscroll-behavior: non
   #sudak-checking .wc28-row, #wc28-cue { margin-top: 8px; }
   #wc28-cue { font-size: 20px; }
 }
+
+#sudak-checking :is(h2,h3,.wc28-meta,.wc28-tags,.wc28-guide,.wc28-feedback,.wc28-results,button) .wk-pair {
+  flex-flow: row wrap; gap: 1px 7px; align-items: baseline; justify-content: center;
+}
+#sudak-checking :is(h2,h3) .wk-ko { font-size: 14px; font-weight: 600; }
+#sudak-checking .wc28-meta .wk-pair { justify-content: flex-start; }
+#sudak-checking .wc28-feedback > .wk-pair { display: flex; }
+#wc28-answer::placeholder { font-size: 15px; }

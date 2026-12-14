@@ -17,3 +17,17 @@
 .swid-status { font-size:14px; overflow-wrap:anywhere; }
 .swid-status:empty { display:none; }
 .swid-status textarea { box-sizing:border-box; width:100%; min-height:80px; margin:10px 0; font-size:16px; }
+.swid-ko {
+  display:block; margin-top:2px; font:500 12px/1.4 var(--sys); letter-spacing:0;
+  text-transform:none; opacity:.88; word-break:keep-all; overflow-wrap:anywhere;
+}
+#allBox .swid-launch, .swid-tabs .btn, .swid-content .btn {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  min-width:0; height:auto; padding:9px 12px; white-space:normal; text-transform:none;
+  letter-spacing:normal; line-height:1.25; text-align:center;
+}
+.swid-content .btn { width:100%; }
+.swid-content .swid-actions > * { flex:1 1 170px; }
+.swid-fields select { font-size:16px; }
+.swid-fields .swid-ko { margin-top:0; }
+@media (max-width:500px) { .swid-fields { grid-template-columns: minmax(0,1fr); } }

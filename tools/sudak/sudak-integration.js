@@ -16,7 +16,7 @@
         var clue = word.translation || word.etymology || v10Text(row[0]) || v10Text(row[2]);
         entries.push({
           id: word.id, answer: word.target, lang: lang, ipa: word.ipa || '', ba: word.ba || '',
-          clue: clue || (pack.code + ' · слово ' + (index + 1)),
+          clue: clue || (pack.code + ' · Word ' + (index + 1)),
           section: pack.section.title + ' · ' + pack.code
         });
       });
@@ -51,8 +51,8 @@
     dialog.id = 'sudak-arrange-dialog';
     dialog.lang = 'en';
     dialog.setAttribute('aria-labelledby', 'sudak-arrange-title');
-    dialog.innerHTML = '<header><h2 id="sudak-arrange-title" tabindex="-1">Choose card position</h2>' +
-      '<button type="button" data-cancel>Cancel</button></header><div class="s24-positions"></div>';
+    dialog.innerHTML = '<header><h2 id="sudak-arrange-title" tabindex="-1">Choose card position <small lang="ko">카드 위치 선택</small></h2>' +
+      '<button type="button" data-cancel>Cancel <small lang="ko">취소</small></button></header><div class="s24-positions"></div>';
     var grid = dialog.querySelector('.s24-positions');
     var profile = CURP, lastPosition = '';
     // A touch released after the long press can generate a click on this new dialog.
@@ -109,7 +109,6 @@
         StudyBoxOrder.move('sudak', list, card, cards[index], index < cards.indexOf(card));
       }
       if (glass) card.querySelector('.sudak-glass-toggle').click();
-      else if (card.contains(opener)) opener.scrollIntoView({block: 'nearest'});
       if (opener.isConnected) opener.focus({preventScroll: true});
     });
     dialog.querySelector('[data-cancel]').onclick = close;
@@ -138,14 +137,20 @@
       button.type = 'button';
       button.lang = 'en';
       button.setAttribute(attribute, '');
-      button.textContent = label + ' · ' + seconds + ' s';
+      var korean = {'Open lesson':'수업 열기', 'Open assignment':'과제 열기', 'Open chapter':'장 열기',
+        'Learned':'학습 완료', 'Arrange':'순서 변경'};
+      button.textContent = label + ' · ' + seconds + 's';
+      var subtitle = document.createElement('small');
+      subtitle.lang = 'ko';
+      subtitle.textContent = korean[label] || '열기';
+      button.appendChild(subtitle);
       button.setAttribute('aria-label', label + '. Hold for ' + seconds + ' seconds');
       button.style.setProperty('--s23-hold-time', seconds + 's');
       SudakGlass.bindHold(button, seconds * 1000, action);
       row.appendChild(button);
       return button;
     }
-    addButton('data-sudak-open-lesson', source ? source.textContent : (story ? 'Open assignment' : 'Open lesson'), 5, function () {
+    addButton('data-sudak-open-lesson', source ? source.firstChild.textContent : (story ? 'Open assignment' : 'Open lesson'), 5, function () {
       go(destination);
     });
     var learned = addButton('data-sudak-learned', 'Learned', 3, function () {
@@ -184,10 +189,7 @@
       marker.className = 'big-emoji mnow';
       header.insertBefore(marker, header.querySelector('.cdone, .cbtn'));
     }
-    var status = ST[stage];
-    marker.style.visibility = status ? 'visible' : 'hidden';
-    marker.textContent = status ? status.e : '';
-    marker.title = status ? status.name : '';
+    SudakGlass.paintMarker(marker, stage);
   }
 
   function applyGrade(button) {
@@ -210,10 +212,32 @@
     }
   }
 
+  // Acknowledgments need no DOM work. Another device can change the order
+  // without replacing the photo, open menu, or any of the lesson cards.
+  function syncCardOrder() {
+    var list = document.getElementById('sudakSortList');
+    if (!list) return;
+    var cards = Array.from(list.querySelectorAll('.v9-sort-card[data-v9-code]'));
+    cards.sort(function (a, b) { return a.dataset.v9DefaultIndex - b.dataset.v9DefaultIndex; });
+    var order = StudyBoxOrder.ordered(cards, 'sudak', function (card) { return card.dataset.v9Code; });
+    if (order.every(function (card, i) {
+      return card.querySelector('.v9-position').textContent === (i + 1) + '/' + order.length;
+    })) return;
+    var glass = list.querySelector('#sudak-glass-dialog .v9-sort-card');
+    if (glass) SudakGlass.close();
+    order.forEach(function (card, i) {
+      if (list.children[i] !== card) list.insertBefore(card, list.children[i]);
+    });
+    StudyBoxOrder.recount(list);
+    if (glass) glass.querySelector('.sudak-glass-toggle').click();
+    if (positionPicker) positionPicker.refresh();
+  }
+
   var syncRender = v10RenderSyncResult;
   v10RenderSyncResult = function () {
     if (location.hash !== '#/all' || !paintedOps) return syncRender();
     var current = state.syncOps || {}, changedCodes = new Set(), learnedCodes = new Set();
+    var orderChanged = false;
     var keys = new Set(Object.keys(paintedOps).concat(Object.keys(current)));
     for (var key of keys) {
       var old = paintedOps[key], now = current[key];
@@ -221,6 +245,10 @@
       var path = JSON.parse(key);
       // Opening Study can register daily activity after the initial Sudak draw.
       if (path[0] === 'activity') continue;
+      if (path[0] === 'uiPrefs' && path[1] === 'sudakBoxOrder') {
+        orderChanged = true;
+        continue;
+      }
       if (path[0] === 'uiPrefs' && path[1].startsWith(learnedPref)) {
         learnedCodes.add(path[1].slice(learnedPref.length));
         continue;
@@ -228,6 +256,7 @@
       if (path[0] !== 'wordMarks' && path[0] !== 'wordLog') return syncRender();
       if (path[0] === 'wordMarks') changedCodes.add(path[1]);
     }
+    if (orderChanged) syncCardOrder();
     if (changedCodes.size) {
       document.querySelectorAll('#allBox .apack[data-apcode]').forEach(function (card) {
         var code = card.getAttribute('data-apcode');

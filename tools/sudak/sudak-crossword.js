@@ -8,7 +8,9 @@
   const engine = () => window.SudakCrosswordEngine;
   const wordKey = entry => 'w:' + entry.id;
   const byNumber = (a, b) => a.number - b.number || (a.direction === 'across' ? -1 : 1);
-  const languageNames = {en: 'английский', fr: 'французский', ba: 'башкирский', ru: 'русский'};
+  const languageNames = {en: ['English', '영어'], fr: ['French', '프랑스어'], ba: ['Bashkir', '바시키르어'], ru: ['Russian', '러시아어']};
+  const savedLabel = ['Saved', '저장됨'], saveLabel = ['Save', '저장'];
+  const solvedLabel = ['Puzzle solved.', '모두 풀었어요.'];
   const alphabets = {
     en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
     fr: ['azertyuiop', 'qsdfghjklm', 'wxcvbn'],
@@ -16,17 +18,26 @@
     ba: ['йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбю']
   };
   const extraLetters = {en: '', fr: 'àâæçéèêëîïôœùûüÿ', ru: 'ё', ba: 'ёәғҙҡңөҫүһ'};
-  const direction = e => e.direction === 'down' ? 'по вертикали' : 'по горизонтали';
+  const direction = e => e.direction === 'down' ? 'down, 세로' : 'across, 가로';
   const emptyProgress = () => ({solved: {}, drafts: {}, selected: null});
   const solved = e => game.progress.solved[wordKey(e)] === e.letters.join('');
   const finished = () => game.grid.entries.length > 0 && game.grid.entries.every(solved);
   const readKey = () => String((typeof source.storageKey === 'function' ? source.storageKey() : source.storageKey) || 'study.sudak.crossword.v1');
   const locationOf = (e, i) => [e.x + (e.direction === 'down' ? 0 : i), e.y + (e.direction === 'down' ? i : 0)];
 
+  // Only UI labels are bilingual. Keep the vocabulary, clues and typed answers as plain text.
+  function setLabel(el, value) {
+    if (!Array.isArray(value)) { el.textContent = value; return; }
+    const ko = document.createElement('small');
+    ko.lang = 'ko';
+    ko.className = 'sdx-ko';
+    ko.textContent = value[1];
+    el.replaceChildren(value[0], ko);
+  }
   function element(tag, cls, value) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
-    if (value != null) el.textContent = value;
+    if (value != null) setLabel(el, value);
     return el;
   }
   function button(label, cls, onClick) {
@@ -37,14 +48,14 @@
   }
   function showMessage(text, kind) {
     if (!refs.status) return;
-    refs.status.textContent = text;
+    setLabel(refs.status, text);
     refs.status.dataset.kind = kind || '';
   }
   function storageWarning() {
     storageIssue = true;
     if (refs.storage) {
       refs.storage.hidden = false;
-      refs.storage.textContent = 'Память устройства недоступна. Изменения сохраняются только до закрытия страницы.';
+      setLabel(refs.storage, ['Storage unavailable. Changes will be lost when you close this page.', '저장 공간을 사용할 수 없어 이 페이지를 닫으면 변경 사항이 사라집니다.']);
     }
   }
   function readLocal(key) {
@@ -180,7 +191,7 @@
   function loadCurrent(force) {
     const currentProfile = readKey(), entries = canonicalEntries(), sig = signature(entries), id = 'complete-' + sig;
     if (view === 'puzzle' && game && !game.archived && game.id === id && profile === currentProfile) {
-      if (force) showMessage('Кроссворд уже соответствует карточкам Судака.', 'ok');
+      if (force) showMessage(['Already up to date.', '이미 최신 상태입니다.'], 'ok');
       return;
     }
     profile = currentProfile;
@@ -196,7 +207,7 @@
     if (game !== previous && refs.status) {
       const before = new Set(previous.grid.entries.map(entry => entry.id));
       const added = game.grid.entries.filter(entry => !before.has(entry.id)).length;
-      showMessage(added ? 'Добавлено слов: ' + added + '.' : 'Кроссворд обновлён.', 'ok');
+      showMessage(added ? [added + (added === 1 ? ' word added.' : ' words added.'), '단어 ' + added + '개를 추가했습니다.'] : ['Puzzle updated.', '퍼즐을 업데이트했습니다.'], 'ok');
     }
   }
   function erasePuzzle() {
@@ -205,7 +216,7 @@
     selected = game.grid.entries[0];
     saveProgress();
     renderPuzzle();
-    showMessage('Все слова снова закрыты.', 'ok');
+    showMessage(['Answers cleared.', '답을 모두 지웠습니다.'], 'ok');
   }
   function clearView(next) {
     ++sessionId;
@@ -218,10 +229,10 @@
   }
   function makeHeader(title, fromArchive) {
     const header = element('header', 'sdx-header');
-    const back = button(fromArchive ? 'К архиву' : 'Судак', 'sdx-text-btn', fromArchive ? renderArchive : close);
+    const back = button(fromArchive ? ['Archive', '보관함'] : ['Sudak', '수다크'], 'sdx-text-btn', fromArchive ? renderArchive : close);
     header.append(back, element('h2', '', title));
-    if (view === 'puzzle') header.append(button('Архив', 'sdx-text-btn', renderArchive));
-    else header.append(button('Текущий', 'sdx-text-btn', () => loadCurrent(true)));
+    if (view === 'puzzle') header.append(button(['Archive', '보관함'], 'sdx-text-btn', renderArchive));
+    else header.append(button(['Current', '현재 퍼즐'], 'sdx-text-btn', () => loadCurrent(true)));
     dialog.append(header);
     if (fromArchive && view === 'puzzle') header.lastChild.hidden = true;
     refs.storage = element('p', 'sdx-storage');
@@ -230,36 +241,35 @@
     if (storageIssue) storageWarning();
   }
   function archiveDate(ms) {
-    return new Date(ms).toLocaleString('ru-RU', {day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'});
-  }
-  function plural(n, forms) {
-    const x = n % 100, y = n % 10;
-    return n + ' ' + forms[(x >= 11 && x <= 14) ? 2 : (y === 1 ? 0 : (y >= 2 && y <= 4 ? 1 : 2))];
+    return new Date(ms).toLocaleString('en-GB', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
   }
   async function renderArchive() {
     clearView('archive');
     makeFilmStage(false);
-    makeHeader('Архив', false);
+    makeHeader(['Archive', '보관함'], false);
     const list = element('div', 'sdx-archive-list');
-    const msg = element('p', 'sdx-empty', 'Загрузка архива…');
+    const msg = element('p', 'sdx-empty', ['Loading archive…', '보관함 불러오는 중…']);
     list.append(msg);
     dialog.append(list);
     const token = sessionId, owner = profile;
     const rows = await archiveTitles(owner);
     if (token !== sessionId) return;
-    if (!rows.length) { msg.textContent = 'Здесь появятся сохранённые кроссворды.'; return; }
+    if (!rows.length) { setLabel(msg, ['Saved crosswords will appear here.', '저장한 퍼즐이 여기에 표시됩니다.']); return; }
     list.replaceChildren();
     for (const row of rows) {
       const tile = element('article', 'sdx-archive-row'), labels = element('div', 'sdx-archive-title');
       const p = readProgress(owner + '.replay.' + row.id);
       const done = Object.keys(p.solved).length;
       const started = done > 0 || Object.keys(p.drafts).length > 0;
-      labels.append(element('strong', '', archiveDate(row.date)), element('span', '', plural(row.count, ['слово', 'слова', 'слов']) + (started ? ' · ' + done + ' из ' + row.count + ' решено' : '')));
+      labels.append(element('strong', '', archiveDate(row.date)), element('span', '', [
+        row.count + (row.count === 1 ? ' word' : ' words') + (started ? ' · ' + done + ' solved' : ''),
+        '단어 ' + row.count + '개' + (started ? ' · ' + done + '개 완료' : '')
+      ]));
       tile.append(labels);
       const openSaved = async restart => {
         const snap = await readSnapshot(owner, row.id);
         if (token !== sessionId) return;
-        if (!snap) { msg.textContent = 'Сетка недоступна на этом устройстве.'; list.prepend(msg); return; }
+        if (!snap) { setLabel(msg, ['Puzzle unavailable on this device.', '이 기기에서는 퍼즐을 열 수 없습니다.']); list.prepend(msg); return; }
         if (restart) writeLocal(owner + '.replay.' + row.id, emptyProgress());
         const grid = engine().connectedGrid(snap.grid, row.id);
         if (snap.count !== grid.entries.length) {
@@ -270,8 +280,8 @@
         setGame(grid, row.id, true);
         renderPuzzle();
       };
-      if (started && done < row.count) tile.append(button('Продолжить', 'sdx-text-btn', () => openSaved(false)));
-      tile.append(button(started ? 'Решить заново' : 'Решить', 'sdx-solid-btn', () => openSaved(true)));
+      if (started && done < row.count) tile.append(button(['Resume', '이어서 풀기'], 'sdx-text-btn', () => openSaved(false)));
+      tile.append(button(started ? ['Restart', '다시 풀기'] : ['Solve', '풀기'], 'sdx-solid-btn', () => openSaved(true)));
       list.append(tile);
     }
   }
@@ -294,8 +304,8 @@
       }
     }
     if (game === snapshotGame && view === 'puzzle') {
-      if (refs.save) { refs.save.disabled = ok; refs.save.textContent = ok ? 'В архиве' : 'Сохранить в архив'; }
-      showMessage(ok ? (finished() ? 'Всё решено. Кроссворд сохранён в архиве.' : 'Кроссворд сохранён в архиве.') : 'Не удалось записать архив в память устройства.', ok ? 'ok' : 'error');
+      if (refs.save) { refs.save.disabled = ok; setLabel(refs.save, ok ? savedLabel : saveLabel); }
+      showMessage(ok ? (finished() ? ['Puzzle solved and saved.', '퍼즐을 완성하고 저장했습니다.'] : ['Saved to archive.', '보관함에 저장했습니다.']) : ['Could not save on this device.', '이 기기에 저장하지 못했습니다.'], ok ? 'ok' : 'error');
     }
   }
 
@@ -309,7 +319,7 @@
     const scroll = element('div', 'sdx-grid-scroll');
     scroll.tabIndex = 0;
     scroll.setAttribute('role','region');
-    scroll.setAttribute('aria-label','Сетка кроссворда. Для выбора слова нажмите на клетку или используйте список подсказок.');
+    scroll.setAttribute('aria-label','Crossword grid. Tap a cell or choose a clue. 칸을 누르거나 힌트를 선택하세요.');
     const board = element('div', 'sdx-grid');
     board.style.setProperty('--sdx-cols', String(size.width));
     board.style.setProperty('--sdx-rows', String(size.height));
@@ -370,7 +380,7 @@
     const pane = element('div', 'sdx-board-pane');
     refs.wordList = element('nav', 'sdx-word-list');
     refs.wordList.id = 'sdx-word-list';
-    refs.wordList.setAttribute('aria-label', 'Выбор подсказки');
+    refs.wordList.setAttribute('aria-label', 'Clue list, 힌트 목록');
     refs.wordList.hidden = true;
     refs.wordOptions = new Map();
     for (const entry of game.grid.entries) {
@@ -489,7 +499,7 @@
     // A pasted French word may contain two keyboard letters for one cell (œ → oe).
     const fullMatch = letters.length > n ? studyAnswerMatches(text, selected.letters.join(''), selected.lang) : null;
     if (fullMatch === false) {
-      showMessage('Проверьте длину и написание слова.','error');
+      showMessage(['Check the length and spelling.', '글자 수와 철자를 확인하세요.'],'error');
       return;
     }
     if (fullMatch) {
@@ -548,7 +558,7 @@
     return studyPairedWord(e.clue || '', row && row.ba);
   }
   function optionLabel(e) {
-    return (solved(e)?'✓ ':'')+e.number+(e.direction==='down'?' ↓ ':' → ')+(languageNames[e.lang]||'')+' · '+(translatedClue(e)||'Без подсказки');
+    return (solved(e)?'✓ ':'')+e.number+(e.direction==='down'?' ↓ ':' → ')+(languageNames[e.lang]||[]).join(' / ')+' · '+(translatedClue(e)||'No clue / 힌트 없음');
   }
   function keyboardLayout(entry) {
     if (Object.prototype.hasOwnProperty.call(alphabets, entry.lang)) return entry.lang;
@@ -579,11 +589,11 @@
         const layer = element('button', 'sdx-key sdx-function-key', alternate ? (lang === 'ba' || lang === 'ru' ? 'АБВ' : 'ABC') : extras.length ? '123 / ' + extras[0].toLocaleUpperCase(lang) : '123');
         layer.type = 'button';
         layer.dataset.layer = '';
-        layer.setAttribute('aria-label', alternate ? 'Основные буквы' : 'Цифры и дополнительные буквы');
+        layer.setAttribute('aria-label', alternate ? 'Letters, 기본 문자' : 'Numbers and more letters, 숫자 및 추가 문자');
         const erase = element('button', 'sdx-key sdx-function-key', '⌫');
         erase.type = 'button';
         erase.dataset.erase = '';
-        erase.setAttribute('aria-label', 'Стереть букву');
+        erase.setAttribute('aria-label', 'Delete letter, 글자 지우기');
         row.prepend(layer);
         row.append(erase);
       }
@@ -595,7 +605,7 @@
     const keyboard = element('div', 'sdx-keyboard');
     keyboard.id = 'sdx-keyboard';
     keyboard.setAttribute('role', 'group');
-    keyboard.setAttribute('aria-label', 'Клавиатура кроссворда');
+    keyboard.setAttribute('aria-label', 'Crossword keyboard, 퍼즐 키보드');
     keyboard.addEventListener('pointerdown', event => {
       if (event.target.closest('button')) event.preventDefault();
     });
@@ -635,15 +645,16 @@
     refs.select.value=String(entry.id);
     refs.number.textContent=entry.number+(entry.direction==='down'?' ↓':' →');
     refs.number.setAttribute('aria-label',entry.number+' '+direction(entry));
-    refs.language.textContent=languageNames[entry.lang]||entry.section||'';
-    refs.length.textContent=plural(entry.letters.length,['буква','буквы','букв']);
+    setLabel(refs.language, languageNames[entry.lang] || entry.section || '');
+    const length = entry.letters.length;
+    setLabel(refs.length, [length + (length === 1 ? ' letter' : ' letters'), length + '글자']);
     refs.clueDetails.open = false;
-    refs.clue.textContent=translatedClue(entry)||'Подсказка отсутствует в Судаке.';
+    setLabel(refs.clue, translatedClue(entry) || ['No clue in Sudak.', '수다크에 힌트가 없습니다.']);
     const total=game.grid.entries.length, done=Object.keys(game.progress.solved).length;
     refs.progress.textContent=done+' / '+total;
     refs.meter.value=done; refs.meter.max=total;
-    refs.meter.setAttribute('aria-label','Разгадано '+done+' из '+total);
-    showMessage(finished()?'Все слова разгаданы.':solved(entry)?'Слово разгадано.':'',solved(entry)?'ok':'');
+    refs.meter.setAttribute('aria-label',done+' of '+total+' solved, '+total+'개 중 '+done+'개 완료');
+    showMessage(finished()?solvedLabel:solved(entry)?['Solved.', '정답입니다.']:'',solved(entry)?'ok':'');
     if (refs.painted && previous) {
       const changed = new Set();
       for (const word of [previous, entry]) {
@@ -668,12 +679,12 @@
     const all=game.grid.entries,i=all.indexOf(selected);
     const next=all.slice(i+1).concat(all.slice(0,i)).find(e=>!solved(e));
     activate(next||selected,{center:true,focus:!!next && document.activeElement===refs.input});
-    if(next)showMessage('Верно. Следующее слово.','ok');
+    if(next)showMessage(['Correct. Next word.', '정답입니다. 다음 단어를 풀어 보세요.'],'ok');
     else{
       if (refs.nativeMode) setNativeKeyboard(false);
       refs.input.blur();
       if(!game.archived&&!game.progress.archived)archiveCurrent();
-      else showMessage('Все слова разгаданы.','ok');
+      else showMessage(solvedLabel,'ok');
     }
   }
   function submit(event) {
@@ -681,8 +692,8 @@
     if(!selected||solved(selected))return;
     if(wordMatches()){acceptWord();return;}
     const blank=nextWritable(0,1,true);
-    if(blank>=0){changeCursor(blank,true);showMessage('Остались пустые клетки.','error');}
-    else showMessage('Проверьте написание слова.','error');
+    if(blank>=0){changeCursor(blank,true);showMessage(['Fill the empty cells.', '빈칸을 채우세요.'],'error');}
+    else showMessage(['Check the spelling.', '철자를 확인하세요.'],'error');
     refs.input.focus({preventScroll:true});showInput();
   }
   function bindTyping(input) {
@@ -774,9 +785,9 @@
         if (document.activeElement === refs.input) event.preventDefault();
       });
     }
-    prev.setAttribute('aria-label','Предыдущая подсказка');next.setAttribute('aria-label','Следующая подсказка');
-    refs.select=button('Подсказки','sdx-select',()=>setWordListOpen(refs.wordList.hidden));
-    refs.select.setAttribute('aria-label','Выбрать подсказку');
+    prev.setAttribute('aria-label','Previous clue, 이전 힌트');next.setAttribute('aria-label','Next clue, 다음 힌트');
+    refs.select=button(['Clues', '힌트'],'sdx-select',()=>setWordListOpen(refs.wordList.hidden));
+    refs.select.setAttribute('aria-label','Choose a clue, 힌트 선택');
     refs.select.setAttribute('aria-expanded','false');
     refs.select.setAttribute('aria-controls','sdx-word-list');
     navigation.append(prev,refs.select,next);
@@ -790,9 +801,9 @@
     refs.input=element('input','sdx-answer');
     Object.assign(refs.input,{type:'text',readOnly:true,inputMode:'none',autocomplete:'off',spellcheck:false});
     refs.input.setAttribute('autocorrect','off');refs.input.setAttribute('autocapitalize','off');
-    refs.input.setAttribute('aria-label','Буквы выбранного слова');refs.input.setAttribute('aria-describedby',refs.clue.id);
+    refs.input.setAttribute('aria-label','Selected word, 선택한 단어');refs.input.setAttribute('aria-describedby',refs.clue.id);
     bindTyping(refs.input);form.addEventListener('submit',submit);
-    refs.submit=element('button','sdx-solid-btn','Проверить');refs.submit.type='submit';
+    refs.submit=element('button','sdx-solid-btn',['Check', '확인']);refs.submit.type='submit';
     form.append(refs.input,refs.submit);
     refs.status=element('p','sdx-feedback');refs.status.setAttribute('role','status');
     editor.append(bar,refs.clueDetails,form,refs.status);
@@ -820,27 +831,27 @@
   function makeFilmControls(hasKeys) {
     const controls = element('div', 'sdx-film-controls');
     controls.setAttribute('role', 'group');
-    controls.setAttribute('aria-label', 'Кроссворд');
+    controls.setAttribute('aria-label', 'Crossword, 십자말풀이');
     refs.cancelHolds = [];
-    function add(label, key, seconds, action, onRelease = false) {
-      const control = element('button', 'sdx-film-action', label ? label + ' · ' + seconds + ' s' : '');
+    function add(label, ko, key, seconds, action, onRelease = false) {
+      const control = element('button', 'sdx-film-action', label ? [label + ' · ' + seconds + 's', ko + ' · ' + seconds + '초'] : '');
       control.type = 'button';
       control.setAttribute('data-sdx-' + key, '');
-      control.setAttribute('aria-label', label + '. Удерживайте ' + seconds + ' с');
+      control.setAttribute('aria-label', label + '. Hold for ' + seconds + ' seconds. ' + ko + ', ' + seconds + '초간 길게 누르기');
       control.title = label + ' · ' + seconds + ' s';
       control.style.setProperty('--sdx-hold-time', seconds + 's');
       refs.cancelHolds.push(bindHold(control, seconds * 1000, action, {onRelease}));
       controls.append(control);
       return control;
     }
-    add('Refresh', 'refresh', 3, refreshFromCards);
+    add('Refresh', '새로고침', 'refresh', 3, refreshFromCards);
     if (hasKeys) {
-      add('Erase', 'erase', 5, erasePuzzle);
-      refs.nativeButton = add('iPhone keyboard', 'native-keyboard', 2, () => {
+      add('Erase', '모두 지우기', 'erase', 5, erasePuzzle);
+      refs.nativeButton = add('iPhone keys', '아이폰 키보드', 'native-keyboard', 2, () => {
         setNativeKeyboard(!refs.nativeMode);
       }, true);
       refs.nativeButton.setAttribute('aria-pressed', 'false');
-      refs.toggle = add('', 'app-keyboard', 2, () => {
+      refs.toggle = add('', '', 'app-keyboard', 2, () => {
         const hidden = !refs.keyboard.hidden;
         if (refs.nativeMode) setNativeKeyboard(false);
         writeLocal(profile + '.keyboard-hidden', hidden);
@@ -862,30 +873,31 @@
   }
   function syncKeyboardVisibility(hidden) {
     refs.keyboard.hidden = hidden;
-    refs.toggle.textContent = (hidden ? 'Show' : 'Hide') + ' Study keyboard · 2 s';
-    refs.toggle.title = refs.toggle.textContent;
+    const label = (hidden ? 'Show' : 'Hide') + ' keys', ko = '키보드 ' + (hidden ? '표시' : '숨기기');
+    setLabel(refs.toggle, [label + ' · 2s', ko + ' · 2초']);
+    refs.toggle.title = (hidden ? 'Show' : 'Hide') + ' Study keyboard · 2 s';
     refs.toggle.setAttribute('aria-expanded', String(!hidden));
-    refs.toggle.setAttribute('aria-label', (hidden ? 'Show' : 'Hide') + ' Study keyboard. Hold for 2 seconds.');
+    refs.toggle.setAttribute('aria-label', refs.toggle.title + '. ' + ko + ', 2초간 길게 누르기');
     fitViewport();
   }
   function renderPuzzle() {
     clearView('puzzle');
     makeFilmStage(!!game.grid.entries.length);
-    makeHeader('Кроссворд', game.archived);
+    makeHeader(['Crossword', '십자말풀이'], game.archived);
     if (!game.grid.entries.length) {
       dialog.append(element('p','sdx-empty',game.grid.unplacedCount
-        ? 'У слов этого набора нет общих букв или звуков для пересечения.'
-        : 'В Судаке пока нет слов для кроссворда.'));
+        ? ['These words have no letters or sounds in common.', '이 단어들은 공통된 글자나 소리가 없습니다.']
+        : ['Add words to Sudak to start a crossword.', '퍼즐을 시작하려면 수다크에 단어를 추가하세요.']));
       return;
     }
     const tools = element('div','sdx-grid-tools');
     const summary=element('div','sdx-summary');
-    summary.append(element('span','',game.archived ? 'Из архива' : 'Решено'));
+    summary.append(element('span','',game.archived ? ['Archived', '보관함'] : ['Solved', '완료']));
     refs.progress=element('strong','sdx-progress');
     refs.meter=element('progress','sdx-meter');
     summary.append(refs.progress,refs.meter);tools.append(summary);
     if (!game.archived) {
-      refs.save = button(game.progress.archived ? 'В архиве' : 'Сохранить в архив','sdx-link',archiveCurrent);
+      refs.save = button(game.progress.archived ? savedLabel : saveLabel,'sdx-link',archiveCurrent);
       refs.save.disabled = !!game.progress.archived; tools.append(refs.save);
     }
     const main = element('main','sdx-play');
@@ -940,7 +952,7 @@
   function ensureDialog() {
     if (dialog) return;
     dialog = element('dialog','sdx-dialog');
-    dialog.setAttribute('aria-label','Кроссворды Судака');
+    dialog.setAttribute('aria-label','Sudak crosswords, 수다크 십자말풀이');
     dialog.addEventListener('close', afterClose);
     dialog.addEventListener('cancel', event => {
       if (refs.wordList && !refs.wordList.hidden) {
@@ -979,7 +991,7 @@
     document.documentElement.classList.add('sdx-open');
     profile = readKey();
     const token = sessionId;
-    const busy = element('p','sdx-empty','Собираем кроссворд…');
+    const busy = element('p','sdx-empty',['Building crossword…', '퍼즐 만드는 중…']);
     dialog.replaceChildren(busy);
     requestAnimationFrame(() => {
       if (token !== sessionId || !view || !dialog.hasAttribute('open')) return;
@@ -994,10 +1006,10 @@
     if (mounted.has(el)) return;
     mounted.add(el);
     el.type = 'button'; el.classList.add('sdx-launch');
-    el.setAttribute('aria-label','Кроссворд. Удерживайте две секунды, чтобы открыть.');
-    const label = element('strong','','십자말풀이');
-    label.lang = 'ko';
-    el.replaceChildren(label, element('small','','Удерживайте 2 секунды'));
+    el.setAttribute('aria-label','Crossword. Hold for 2 seconds. 십자말풀이, 2초간 길게 누르기');
+    const hint = element('small', '', '십자말풀이 · 2초간 길게 누르기');
+    hint.lang = 'ko';
+    el.replaceChildren(element('strong', '', 'Crossword · 2s'), hint);
     bindHold(el, 2000, open, {assistiveClick:true});
   }
 

@@ -1,5 +1,8 @@
-/* Expand the existing Habits date picker only on its own tab. */
-#scr-habits #habWeek {
+/* Habits is a nested Cloud view. Keep dates, counts and both labels readable on phones. */
+#habitsPage { padding-bottom:24px; }
+#habitsPage .habzone { margin-top:0; }
+.wh-ko { display:block; font:500 12px/1.3 var(--sys); margin-top:2px; letter-spacing:0; }
+#habitsPage #habWeek {
   display:block; padding:0 14px 14px; border:2px solid var(--edge); border-radius:22px;
   background:var(--paper); box-shadow:0 3px 0 var(--edge); margin-bottom:19px;
   font-variant-numeric:tabular-nums; font-size:14px; color:var(--ink);
@@ -9,23 +12,26 @@
   margin:0 -14px; border-bottom:1px solid var(--line); border-radius:20px 20px 0 0;
   background:var(--paper2); font-size:15px; line-height:1.25;
 }
-#habWeek .wh-nav .hb-nav { min-height:45px; width:100%; color:var(--ink); font-size:27px; }
+#habWeek .wh-nav strong { padding:7px 0; }
+#habWeek .wh-nav .hb-nav { min-height:50px; width:100%; color:var(--ink); font-size:27px; }
 .wh-caption,.wh-title,.wh-check { display:flex; align-items:center; justify-content:space-between; gap:4px 10px; flex-wrap:wrap; }
 .wh-caption { margin:9px 0 5px; min-height:34px; }
 .wh-caption b { font:800 21px/1.2 var(--brand); }
+.wh-caption .wh-ko,.hb-gt .wh-ko,.hb-addg .wh-ko { display:inline-block; margin-left:5px; }
 .wh-caption span,.wh-now { line-height:1.3; font-size:13px; font-weight:700; }
-.wh-now { min-height:34px; padding:4px 11px; border-radius:12px; border:1px solid var(--line); background:var(--paper2); }
+.wh-now { min-height:38px; padding:4px 11px; border-radius:12px; border:1px solid var(--line); background:var(--paper2); }
 .wh-grid { display:grid; grid-template-columns:40px repeat(7,minmax(0,1fr)); gap:3px; }
 #habWeek .wh-grid .hb-day {
-  display:grid; grid-template-rows:19px 22px 32px 20px 20px; gap:1px; padding:6px 0;
+  display:grid; grid-template-rows:28px 22px 32px 29px 29px; gap:1px; padding:6px 0;
   line-height:1; align-items:center; margin:0; border-radius:13px; font-variant-numeric:tabular-nums;
 }
 #habWeek .wh-grid .hb-day:not(.sel) { background:var(--paper2); }
 #habWeek .wh-grid .hb-day.sel { background:var(--ink); color:var(--paper); }
-#habWeek .wh-grid .hb-day small { font-weight:600; font-size:12px; color:inherit; margin:0; }
+#habWeek .wh-dow { font-weight:600; font-size:12px; letter-spacing:0; }
+#habWeek .wh-grid .wh-ko,#habZone .hb-cols .wh-ko { color:inherit; font-size:10px; line-height:1; margin:2px 0 0; }
 #habWeek .wh-grid .hb-day.sel b { color:var(--paper); }
 .wh-key { display:grid; align-self:end; gap:1px; padding-bottom:6px; font-weight:600; font-size:11.5px; color:var(--ink2); }
-.wh-key span { line-height:20px; }
+.wh-key span { display:grid; align-content:center; height:29px; line-height:1; }
 .wh-bar { display:flex; align-items:end; justify-content:center; height:26px; }
 .wh-bar i { width:12px; max-width:60%; background:var(--y); border-radius:4px; }
 .wh-packs,.wh-words { font-size:13px; font-weight:650; }
@@ -36,6 +42,7 @@
 .wh-progress { height:6px; border-radius:9px; overflow:hidden; background:var(--line); margin-top:9px; }
 .wh-progress i { display:block; height:100%; background:#3b9b65; border-radius:9px; }
 .wh-list summary { cursor:pointer; padding:11px 0; color:var(--ink2); font-weight:650; font-size:13px; list-style:none; }
+.wh-list summary .wh-ko { margin-left:19px; }
 .wh-list summary::-webkit-details-marker { display:none; }
 .wh-list summary::before {
   content:''; display:inline-block; width:6px; height:6px; margin:0 9px 2px 2px;
@@ -49,23 +56,34 @@
 .wh-check { padding:9px 10px; background:var(--paper2); border-radius:12px; margin-bottom:12px; }
 .wh-check b { font:700 13px/1.3 var(--brand); }
 .wh-check small { width:100%; font-size:12px; line-height:1.3; color:var(--ink2); }
-.wh-rocket summary {
-  cursor:pointer; margin-bottom:14px; border:2px solid var(--edge); border-radius:16px;
-  background:var(--paper); padding:12px; font-size:14px; font-weight:700;
-}
 .wh-empty { margin:0 0 12px; }
 .wh-title + .wh-empty { margin-top:6px; }
 .wh-actions { display:flex; gap:8px; }
-.wh-actions button { flex:1; min-height:44px; font-weight:750; color:var(--ink); border-radius:14px; border:2px solid var(--edge); background:var(--paper2); }
+.wh-actions button { flex:1; min-height:52px; padding:5px 4px; font-size:14px; font-weight:750; color:var(--ink); border-radius:14px; border:2px solid var(--edge); background:var(--paper2); }
 .wh-actions .wh-plan { background:var(--y); color:#241a16; }
 .wh-actions button:active,.wh-now:active { transform:translateY(1px); }
 #habWeek button:focus-visible,.wh-list summary:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
 #rocketTracker .wh-future { background:var(--y); border-color:var(--y2); }
+#rocketTracker .rocket-legend { padding:0; font-size:12px; line-height:1.25; color:var(--ink2); }
+#rocketTracker .rocket-legend b { font-weight:600; }
+#rocketTracker .rocket-legend .wh-ko { font-size:11px; }
+#rocketTracker .hb-cols { gap:3px; }
+#rocketTracker .hb-cols i { width:19px; margin:0; }
+#habZone .hb-cols i { padding-block:3px; }
+#habZone .hb-nm { overflow-wrap:anywhere; white-space:normal; }
+#habZone .study-hb-row .wk-en { font-size:14px; font-weight:600; }
+#habZone .study-hb-row .wk-ko { font-size:11px; }
+#cloudTrash .btn small { font:500 12px/1.3 var(--sys); margin-left:5px; }
 @media (max-width:375px) {
-  #scr-habits #habWeek { padding:0 8px 10px; }
+  #habitsPage #habWeek { padding:0 8px 10px; }
   #habWeek .wh-nav { margin:0 -8px; font-size:14px; }
   .wh-grid { grid-template-columns:34px repeat(7,minmax(0,1fr)); gap:2px; }
+  #habWeek .wh-dow { font-size:10px; }
   .wh-key,.wh-packs,.wh-words { font-size:11px; }
   .wh-title strong { font-size:15px; }
   .wh-title span { font-size:12px; }
+}
+@media (max-width:360px) {
+  #rocketTracker .hb-cols { gap:2px; }
+  #rocketTracker .hb-cols i { width:16px; }
 }
