@@ -119,7 +119,7 @@
 
   function showPhotos(host, words) {
     if (!words.length) {
-      host.append(element('p', ['Add a lesson with words to today’s plan in Packs, then return to Sudak.', '팩에서 오늘 일정에 단어가 있는 수업을 추가한 뒤 수다크로 돌아오세요.']));
+      host.append(element('p', ['Add a lesson with words to today’s plan in Packs, then reopen iPhone widgets in Cloud.', '팩에서 오늘 일정에 단어가 있는 수업을 추가한 뒤 클라우드에서 iPhone 위젯을 다시 여세요.']));
       return;
     }
     const controls = element('div', '', 'swid-fields');
@@ -225,9 +225,14 @@
     ]));
   }
 
-  function mount(panel, entries) {
-    const title = ['iPhone widgets', '아이폰 위젯'];
-    panel.append(action(title, () => {
+  function mount(entries) {
+    const wallpapers = document.getElementById('cloudWallpapers');
+    if (document.getElementById('cloudWidgets')) return;
+    const title = ['iPhone widgets', 'iPhone 위젯'];
+    const launcher = action('', () => {
+      // Resolve today's active lessons on every open, even before the first
+      // visit to Sudak. Safari doesn't always focus buttons tapped by touch.
+      launcher.focus({preventScroll:true});
       const words = entries().filter(e => e && String(e.answer || '').trim()).map(e =>
         [studyPairedWord(String(e.answer), e.ba), String(e.clue || ''), String(e.section || '')]);
       v7OpenDialog(title[0], '');
@@ -244,7 +249,19 @@
         if (idx === 0) showPhotos(host, words); else showScript(host, words);
       }
       tabbar.append(...tabs); root.append(tabbar, host); select(0);
-    }, 'btn sec swid-launch'));
+    }, 'swid-launch');
+    launcher.id = 'cloudWidgets';
+    launcher.setAttribute('aria-haspopup', 'dialog');
+    launcher.setAttribute('aria-controls', 'v7Dialog');
+    const icon = element('span', '', 'cloud-w-mark');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<rect x="2" y="3" width="20" height="10" rx="2.5"/><path d="m3 12 5-5 4 4 3-3 6 4"/>' +
+      '<rect x="2" y="16.5" width="8" height="5" rx="1.5"/><path d="M14 17h8m-8 4h5"/></svg>';
+    const caption = element('span');
+    caption.append(element('b', title[0]), korean(title[1]));
+    launcher.append(icon, caption, wallpapers.querySelector('svg').cloneNode(true));
+    wallpapers.after(launcher);
   }
   window.SudakWidgets = Object.freeze({mount});
 })();

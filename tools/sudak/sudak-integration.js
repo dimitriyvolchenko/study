@@ -275,6 +275,7 @@
 
   var startNavigation = v7StartNavigation;
   v7StartNavigation = function () {
+    SudakWidgets.mount(crosswordEntries);
     var url = new URL(location.href);
     if (url.searchParams.get('open') !== 'sudak-widget' || url.hash !== '#/all') {
       return startNavigation();
@@ -302,7 +303,6 @@
     });
     if (positionPicker) positionPicker.refresh();
     paintedOps = Object.assign({}, state.syncOps);
-    SudakWidgets.mount(panel, crosswordEntries);
     var launch = document.createElement('button');
     launch.type = 'button';
     StudyWeek.mountSudak(panel, launch);

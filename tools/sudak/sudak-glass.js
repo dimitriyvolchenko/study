@@ -4,7 +4,7 @@
 
   // Keep the same stage keys in progress and sync. Both card sizes use this artwork.
   var grades = {
-    look: ['Read', '읽기'], work: ['Review', '복습'], learn: ['Drill', '암기'],
+    look: ['Read', '읽기'], work: ['Review', '복습'], learn: ['Learn', '암기'],
     done: ['Got it', '완료'], '': ['Clear 2s', '초기화 2초'],
     glass: ['Glass', '유리'], close: ['Close', '닫기']
   };

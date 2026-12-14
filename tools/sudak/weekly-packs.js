@@ -19,13 +19,79 @@
     '<g transform="rotate(-10 39 39)"><rect x="10" y="9" width="55" height="60" rx="9" fill="#fff5df"/>'+
     '<path d="M10 25h55M23 5v10M51 5v10M22 37h17M22 46h10M22 55h16" fill="none" stroke-linecap="round"/>'+
     '<circle cx="55" cy="55" r="15" fill="#f6ca26"/><path d="m48 55 5 5 9-10" stroke-width="3" fill="none" stroke-linecap="round"/></g></g></svg>';
-  const lessonSection = item => SECBYID[item.sec] || {title:item.secTitle};
-  function words(code, section) {
+  const lessonSection = item => SECBYID[item.sec] || {id:item.sec,title:item.secTitle};
+  function words(code) {
     const n = size(code);
-    const en = section && StudyMenu.title(section.title);
-    const korean = section && StudyMenu.korean(section);
-    return pair((en ? en+' · ' : '')+(n ? wordCount(n) : 'Reading'),
-      (korean ? korean+' · ' : '')+(n ? ko.wordCount(n) : '읽기'));
+    return n ? pair(wordCount(n), ko.wordCount(n)) : pair('Reading','읽기');
+  }
+  // A section keeps its colour even when cards move or a different week opens.
+  // New project sections get a stable fallback based on their id.
+  const inks = new Map(Object.entries({
+    en:'#5294ce', ba:'#559b6a', 'fr-notes':'#ac7acd', 'pooh_expertology_full':'#e1a02b',
+    'phil-terms':'#499a98', 'phil-people':'#cc6e87', map:'#d3844a', law:'#7485c8',
+    forensics:'#cc6054', crim:'#a88c50', war:'#728d63', hg:'#5f9db8', arch:'#a86d52', tests:'#8378b4'
+  }));
+  function ink(id) {
+    if (inks.has(id)) return inks.get(id);
+    const swatches = ['#548da9','#d18550','#599679','#aa87c4','#c96970','#bb9d43','#528d8b'];
+    let h=0;
+    for (const c of String(id)) h=(31*h+c.codePointAt(0))>>>0;
+    return swatches[h%swatches.length];
+  }
+  function sourceStyle(section) {
+    return ' data-wk-section="'+esc(section.id)+'" style="--wk-accent:'+ink(section.id)+'"';
+  }
+  function portrait(section) {
+    return '<img class="wk-portrait" data-wk-img="'+esc(section.img || 'appBunny')+
+      '" alt="" width="40" height="40" decoding="async" draggable="false">';
+  }
+  function paintImages(root) {
+    // Keep large base64 URLs out of the calendar markup and its comparison cache.
+    root.querySelectorAll('img[data-wk-img]').forEach(img => {
+      const url=IMG[img.dataset.wkImg] || IMG.appBunny;
+      if (img.getAttribute('src')!==url) img.src=url;
+    });
+  }
+  function sectionName(section) {
+    const en=StudyMenu.title(section.title), kr=StudyMenu.korean(section);
+    return kr ? pair(en,kr) : esc(en);
+  }
+  // Only combine neighbours. The lesson order must still match Sudak and the day's file.
+  function sectionsOf(items) {
+    const groups=[];
+    for (const item of items) {
+      const last=groups[groups.length-1];
+      if (last && last.section.id===item.sec) last.items.push(item);
+      else groups.push({section:lessonSection(item),items:[item]});
+    }
+    return groups;
+  }
+  function sourceBand(section) {
+    return '<span class="wk-band">'+portrait(section)+'<span class="wk-subject">'+sectionName(section)+'</span>'+
+      (section.han ? '<span class="wk-han" aria-hidden="true">'+esc(section.han)+'</span>' : '')+'</span>';
+  }
+  function lessonRow(item, date, adding) {
+    const code=item.code, on=adding && selected(code,date);
+    const attrs=adding ? 'data-add-code="'+esc(code)+'" aria-pressed="'+on+'"' :
+      'data-edit-code="'+esc(code)+'" aria-haspopup="dialog"';
+    return '<button type="button" class="'+(adding?'wk-item':'wk-lesson')+'" '+attrs+'>'+
+      '<span class="wk-line-copy"><b>'+esc(item.title)+'</b><small><span class="wk-code">'+esc(code)+'</span>'+
+      words(code)+'</small></span>'+(adding ? mark(on) : icon('pencil'))+'</button>';
+  }
+  function lessonGroups(items,date,adding=false) {
+    return sectionsOf(items).map(({section,items}) =>
+      '<section class="wk-group"'+sourceStyle(section)+' aria-label="'+esc(sectionLabel(section))+'">'+
+      sourceBand(section)+items.map(item=>lessonRow(item,date,adding)).join('')+'</section>').join('');
+  }
+  function subjects(codes) {
+    return Array.from(new Set(codes.map(c=>v7Item(c).sec)), id=>SECBYID[id]).filter(Boolean);
+  }
+  function calendarIcons(sections) {
+    // Keep all seven columns aligned. A tap always shows the complete list.
+    const limit=sections.length>3 ? 2 : 3;
+    return '<span class="wk-stack" aria-hidden="true">'+sections.slice(0,limit).map(section =>
+      '<span class="wk-mini"'+sourceStyle(section)+'>'+portrait(section)+'</span>').join('')+
+      (sections.length>limit?'<span class="wk-rest">+'+(sections.length-limit)+'</span>':'')+'</span>';
   }
   function sectionLabel(section) {
     return [StudyMenu.title(section.title), StudyMenu.korean(section)].filter(Boolean).join(' · ');
@@ -93,29 +159,44 @@
     return d;
   }
   window.addEventListener('hashchange', () => current?.finish());
-  function summary(codes) {
-    return codes.map(code => '<span><b>'+esc(code)+'</b> '+esc(v7Item(code)?.title || '')+'</span>').join('');
+  function summary(codes, focusCode) {
+    return sectionsOf(codes.map(v7Item)).map(({section,items}) =>
+      '<span class="wk-outline"'+sourceStyle(section)+'>'+
+        '<span class="wk-mini-heading">'+portrait(section)+sectionName(section)+'</span>'+
+        items.map(it=>'<span class="wk-short-lesson'+(focusCode===it.code?' wk-current':'')+'">'+
+          '<b class="wk-code">'+esc(it.code)+'</b><span>'+esc(it.title)+'</span></span>').join('')+
+      '</span>').join('');
   }
-  function dayTile(date, codes, active, key) {
+  function dayTile(date, codes, active, key, focusCode) {
     return '<button type="button" class="wk-tile" '+key+'="'+date+'" aria-pressed="'+active+'">'+
       '<span class="wk-tile-head"><span><strong>'+pair(dayName(date),ko.dayName(date))+'</strong><small>'+dateLabel(date)+'</small></span>'+
       mark(active)+'</span><small>'+(codes.length ? totals(codes) : pair('No lessons','수업 없음'))+'</small>'+
-      (codes.length ? '<span class="wk-chips">'+summary(codes)+'</span>' : '')+'</button>';
+      (codes.length ? '<span class="wk-chips">'+summary(codes,focusCode)+'</span>' : '')+'</button>';
   }
   function pick(code, opener) {
     const item = v7Item(code);
     if (!item) return;
-    const d = modal('week-picker',pair('Packs','팩')+' · '+esc(code), esc(item.title)+' · '+words(code),opener);
-    d.restore = () => document.querySelector('.screen.on [data-rocket="'+CSS.escape(code)+'"]');
+    const section=lessonSection(item);
+    const d = modal('week-picker',pair('Packs','팩')+' · '+esc(code),
+      '<span class="wk-picked"'+sourceStyle(section)+'>'+portrait(section)+
+      '<span><span class="wk-picked-source">'+sectionName(section)+'</span><b>'+esc(item.title)+'</b> · '+words(code)+'</span></span>',opener);
+    paintImages(d.dlg.querySelector('header'));
+    const day=opener?.closest('[data-week-day]')?.dataset.weekDay;
+    d.restore = () => day
+      ? document.querySelector('[data-week-day="'+day+'"] [data-edit-code="'+CSS.escape(code)+'"]') ||
+        document.querySelector('[data-catalog="'+day+'"],[data-jump="'+day+'"]')
+      : document.querySelector('.screen.on [data-rocket="'+CSS.escape(code)+'"]');
     function draw(dates, focus) {
       const top = focus ? d.body.scrollTop : 0;
+      const previousTop = focus && d.body.querySelector(focus)?.getBoundingClientRect().top;
       d.fixed.innerHTML = weekNav(dates);
       bindNav(d.fixed,dates, next => { d.dirty = true; draw(week(next[0])); });
       d.body.innerHTML = '<div class="wk-tiles">'+dates.map(date =>
-        dayTile(date,codesOn(date),selected(code,date),'data-assign-date')).join('')+'</div>'+
+        dayTile(date,codesOn(date),selected(code,date),'data-assign-date',code)).join('')+'</div>'+
         '<button type="button" class="wk-pin" aria-pressed="'+pinned(code)+'">'+mark(pinned(code))+
         '<span>'+pair('Pin in Rocket','로켓에 고정')+
         '<small>'+pair('Keep this lesson in the queue after the last date.','마지막 날이 지나도 이 수업을 목록에 남겨 둡니다.')+'</small></span></button>';
+      paintImages(d.body);
       const chosen = dates.filter(date => selected(code,date));
       const summary = names => chosen.map(date => names[weekday(date)]).join(' · ');
       d.status.innerHTML = chosen.length ? pair(summary(short),summary(ko.short)) : pair('Choose one or more days','하루 이상 선택하세요');
@@ -126,7 +207,11 @@
       });
       d.body.querySelector('.wk-pin').onclick = () => {pin(code);d.dirty=true;draw(dates,'.wk-pin');};
       d.body.scrollTop = top;
-      if (focus) d.body.querySelector(focus)?.focus({preventScroll:true});
+      if (focus) {
+        const target=d.body.querySelector(focus);
+        if (target && Number.isFinite(previousTop)) d.body.scrollTop+=target.getBoundingClientRect().top-previousTop;
+        target?.focus({preventScroll:true});
+      }
     }
     draw(week());
   }
@@ -142,10 +227,9 @@
       const q = input.value.toLowerCase().trim();
       const items = ALL.filter(it => (!select.value || it.sec === select.value) &&
         (!q || [it.code,it.title,it.desc,it.secTitle,sectionLabel(lessonSection(it))].join(' ').toLowerCase().includes(q)));
-      d.body.innerHTML = items.map(it => '<button type="button" class="wk-item" data-add-code="'+esc(it.code)+
-          '" aria-pressed="'+selected(it.code,date)+'"><span><small>'+esc(sectionLabel(lessonSection(it)))+'</small><b>'+esc(it.title)+
-          '</b><small>'+esc(it.code)+' · '+words(it.code)+'</small></span>'+mark(selected(it.code,date))+'</button>').join('') ||
+      d.body.innerHTML = lessonGroups(items,date,true) ||
         '<p class="wk-info">'+pair('No matches. Try another title.','검색 결과가 없습니다. 다른 제목으로 검색하세요.')+'</p>';
+      paintImages(d.body);
       d.body.scrollTop = 0;
       update();
     }
@@ -181,16 +265,15 @@
     }
   }
   function dayBlock(date, codes) {
-    return '<section class="wk-day" data-week-day="'+date+'"><header><div><small>'+dateLabel(date)+'</small>'+
-      '<h2>'+pair(dayName(date),ko.dayName(date))+'</h2><small>'+totals(codes)+'</small></div>'+
+    const today=date===todayISO();
+    return '<section class="wk-day'+(today?' wk-today':'')+'" data-week-day="'+date+'">'+
+      '<header><div><small>'+dateLabel(date)+'</small><h2>'+pair(dayName(date),ko.dayName(date))+'</h2>'+
+      '<small>'+totals(codes)+'</small></div>'+
       '<button type="button" class="wk-round" data-catalog="'+date+'" aria-label="Add lesson for '+stamp(date)+'">'+icon('plus')+'</button></header>'+
-      '<div class="wk-lessons">'+codes.map(code => {
-        const item = v7Item(code);
-        return '<button type="button" class="wk-lesson" data-edit-code="'+esc(code)+'" aria-label="Edit days for '+esc(code)+'">'+
-          '<span class="wk-code">'+esc(code)+'</span><span><b>'+esc(item.title)+'</b><small>'+words(code,lessonSection(item))+'</small></span>'+icon('pencil')+'</button>';
-      }).join('')+'</div><button type="button" class="wk-btn wk-hold wk-export" data-week-export="'+date+
+      '<div class="wk-lessons">'+lessonGroups(codes.map(v7Item),date)+'</div>'+
+      '<button type="button" class="wk-btn wk-hold wk-export" data-week-export="'+date+
       '" aria-label="export for em · '+stamp(date)+' · Hold for 3 seconds">'+icon('save')+
-      '<b>'+pair('export for em','em용으로 내보내기')+'</b><span>3 s</span></button>'+
+      '<b>'+pair('export for em','em용으로 내보내기')+'</b>'+pair('Hold 3s','3초 누르기')+'</button>'+
       '<p role="status" data-export-status="'+date+'">'+(exported.get(date)===codes.join('|') ? downloadStarted : '')+'</p></section>';
   }
   function renderPacks() {
@@ -199,21 +282,21 @@
     page.lang = 'en';
     const dates = week(), lists = dates.map(codesOn), amount = lists.map(count);
     const filled = lists.filter(list => list.length).length;
+    const sections=lists.map(subjects);
+    const rows=Math.min(3,Math.max(1,...sections.map(s=>s.length)));
     const max = Math.max(1,...amount);
     const total = amount.reduce((a,b)=>a+b,0);
     const stats = pair(filled+' of 7 days · '+wordCount(total), '7일 중 '+filled+'일 · '+ko.wordCount(total));
     const nextHTML = '<header class="wk-hero"><div><h1>'+pair('Packs','팩')+'</h1><p>'+stats+
-      '</p></div>'+art+'</header><section class="wk-calendar">'+weekNav(dates)+'<div class="wk-bars">'+dates.map((date,i) =>
+      '</p></div>'+art+'</header><section class="wk-calendar">'+weekNav(dates)+'<div class="wk-bars" style="--wk-rows:'+rows+'">'+dates.map((date,i) =>
         '<button type="button" data-jump="'+date+'" aria-label="'+dayName(date)+', '+stamp(date)+', '+
-        (lists[i].length ? packCount(lists[i].length)+', '+wordCount(amount[i]) : 'Add lessons')+'"'+
+        (lists[i].length ? packCount(lists[i].length)+', '+wordCount(amount[i])+', '+esc(sections[i].map(sectionLabel).join(', ')) : 'Add lessons')+'"'+
         (date===todayISO()?' aria-current="date"':'')+'><small>'+pair(short[i],ko.short[i])+'</small><strong>'+Number(date.slice(-2))+'</strong>'+
-        '<span class="wk-bar"><i style="height:'+(amount[i]?Math.max(9,Math.round(100*amount[i]/max)):0)+'%"></i></span>'+
-        '<b>'+(lists[i].length ? amount[i] || 'Aa' : icon('plus'))+'</b></button>').join('')+'</div>'+
-      '<p class="wk-info">'+pair('Words per day · Tap a date to open a pack or add lessons.',
-        '일별 단어 수 · 날짜를 눌러 팩을 열거나 수업을 추가하세요.')+'</p></section>'+
-      (filled ? '<p class="wk-info wk-guide">'+pair('Hold “export for em” for 3 seconds to download one day’s pack.',
-          '하루치 팩을 받으려면 ‘em용으로 내보내기’를 3초간 길게 누르세요.')+'</p>'+
-        dates.map((date,i) => lists[i].length ? dayBlock(date,lists[i]) : '').join('') :
+        calendarIcons(sections[i])+
+        '<b>'+(lists[i].length ? amount[i] || 'Aa' : icon('plus'))+'</b>'+
+        '<span class="wk-bar"><i style="width:'+(amount[i]?Math.max(8,Math.round(100*amount[i]/max)):0)+'%"></i></span></button>').join('')+'</div>'+
+      '<p class="wk-info">'+pair('Words per day · Tap a date to plan','일별 단어 수 · 날짜를 눌러 계획하기')+'</p></section>'+
+      (filled ? dates.map((date,i) => lists[i].length ? dayBlock(date,lists[i]) : '').join('') :
         '<section class="wk-empty"><h2>'+pair('Create your first pack','첫 팩 만들기')+'</h2><p>'+
         pair('Choose a date above, or tap 🚀 beside a lesson in Menu to add it to several days.',
           '위에서 날짜를 고르거나 메뉴에서 수업 옆의 🚀를 눌러 여러 날에 추가하세요.')+'</p>'+
@@ -221,6 +304,7 @@
     // A sync acknowledgment must not interrupt an export hold or move keyboard focus.
     if (page._weekMarkup !== nextHTML) {
       page.innerHTML = nextHTML; page._weekMarkup = nextHTML;
+      paintImages(page);
       bindNav(page, dates, next => {week(next[0]);renderPacks();window.scrollTo(0,0);});
       page.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => {
         const date = b.dataset.jump, block = page.querySelector('[data-week-day="'+date+'"]');
@@ -245,8 +329,7 @@
 
   function moreDays(opener) {
     const d = modal('week-extra',pair('Other days','다른 요일'),
-      pair('Add packs to Sudak just for today. Your weekly plan stays the same.',
-        '오늘만 수다크에 다른 요일의 팩을 추가하세요. 주간 계획은 그대로 유지됩니다.'),opener);
+      pair('Add packs for today only.', '오늘만 다른 요일의 팩을 추가하세요.'),opener);
     d.restore = () => document.querySelector('[data-more-days]');
     function draw(dates) {
       const y = d.body.scrollTop;
@@ -258,6 +341,7 @@
           pair('No other packs this week. Switch weeks or add lessons in Packs.',
             '이번 주에는 다른 팩이 없습니다. 다른 주를 선택하거나 팩에서 수업을 추가하세요.')+'</p>')+
         '<button type="button" class="wk-btn wk-reset" data-today-only '+(!extras.size?'disabled':'')+'>'+pair('Today only','오늘만')+'</button>';
+      paintImages(d.body);
       d.status.innerHTML = extras.size ?
         pair('Added · '+[...extras].map(tiny).join(', '), '추가됨 · '+[...extras].map(ko.tiny).join(', ')) : pair('Today only','오늘만');
       d.body.querySelectorAll('[data-extra-date]').forEach(b => b.onclick = () => {

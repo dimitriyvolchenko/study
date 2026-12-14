@@ -3,21 +3,22 @@
 #scr-sync.show-habits > :not(#habitsPage),
 #scr-sync:not(.show-wallpapers) > #wallpaperStudio,
 #scr-sync.show-wallpapers > :not(#wallpaperStudio) { display: none !important; }
-:is(#cloudWallpapers,#cloudHabits) {
+:is(#cloudWallpapers,#cloudHabits,#cloudWidgets) {
   display: grid; grid-template-columns: 44px minmax(0,1fr) 20px; align-items: center;
   width: 100%; gap: 12px; margin: 14px 0; padding: 12px 14px; text-align: left;
   background: var(--paper); border: 2px solid var(--edge); border-radius: 16px; color: var(--ink);
 }
-:is(#cloudWallpapers,#cloudHabits):active { background: var(--paper2); }
-:is(#cloudWallpapers,#cloudHabits) .cloud-w-mark {
+:is(#cloudWallpapers,#cloudHabits,#cloudWidgets):active { background: var(--paper2); }
+:is(#cloudWallpapers,#cloudHabits,#cloudWidgets) .cloud-w-mark {
   display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px;
   background: var(--y); color: #241a16; font: 800 23px/1 var(--brand);
 }
 #cloudHabits .cloud-w-mark { background: #bde7d0; }
-#cloudHabits .cloud-w-mark svg { width: 26px; height: 26px; }
-:is(#cloudWallpapers,#cloudHabits) b { font: 800 16px/1.2 var(--brand); }
-:is(#cloudWallpapers,#cloudHabits) small { display: block; margin-top: 3px; color: var(--ink2); font: 13px/1.35 var(--sys); }
-:is(#cloudWallpapers,#cloudHabits) > svg { width: 20px; height: 20px; }
+#cloudWidgets .cloud-w-mark { background: #afd7f1; }
+:is(#cloudHabits,#cloudWidgets) .cloud-w-mark svg { width: 26px; height: 26px; }
+:is(#cloudWallpapers,#cloudHabits,#cloudWidgets) b { font: 800 16px/1.2 var(--brand); }
+:is(#cloudWallpapers,#cloudHabits,#cloudWidgets) small { display: block; margin-top: 3px; color: var(--ink2); font: 13px/1.35 var(--sys); }
+:is(#cloudWallpapers,#cloudHabits,#cloudWidgets) > svg { width: 20px; height: 20px; }
 #wallpaperStudio .w-grid > *, #wallpaperStudio .w-preview-wrap > *,
 #wallpaperStudio .w-tpl { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 #wallpaperStudio .w-btn.sec { color: var(--ink); }

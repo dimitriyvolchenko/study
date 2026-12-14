@@ -209,7 +209,6 @@ html.sg-view-open, html.sg-view-open body { overflow: hidden !important; overscr
 #allBox .lv.all > .v12-summary-shell,
 #allBox .lv.all > .tip,
 #allBox .lv.all > .sdx-launch,
-#allBox .lv.all > .swid-launch,
 #allBox #sudakSortList > .v9-sort-card,
 #allBox #sudak-glass-dialog .v11-cozy-pack {
   border: 1.5px solid var(--sudak-frame);

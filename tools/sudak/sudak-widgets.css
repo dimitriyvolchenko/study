@@ -1,4 +1,3 @@
-#allBox .swid-launch { width:100%; margin:12px 0 2px; min-height:44px; color:var(--ink); }
 .swid-tabs { display:flex; gap:7px; margin:11px 0 16px; }
 .swid-tabs button { flex:1; min-height:42px; }
 .swid-tabs [aria-pressed="true"] { background:var(--ink); color:var(--paper); }
@@ -21,7 +20,7 @@
   display:block; margin-top:2px; font:500 12px/1.4 var(--sys); letter-spacing:0;
   text-transform:none; opacity:.88; word-break:keep-all; overflow-wrap:anywhere;
 }
-#allBox .swid-launch, .swid-tabs .btn, .swid-content .btn {
+.swid-tabs .btn, .swid-content .btn {
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
   min-width:0; height:auto; padding:9px 12px; white-space:normal; text-transform:none;
   letter-spacing:normal; line-height:1.25; text-align:center;
