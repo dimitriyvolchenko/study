@@ -1,4 +1,4 @@
-STUDY v033 · SHARED GRADES · 14 DECEMBER 2026
+STUDY v034 · SHARED GRADES · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -6,6 +6,8 @@ https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existi
 and progress keys. Open the updated app online once before using it without a connection.
 
 MENU, SUDAK, PACKS AND CLOUD
+To reorder tabs in Cloud, drag a handle under Bottom menu order or tap
+an arrow. Releasing the handle saves the new order for this profile.
 Tap the rocket beside a lesson in Menu to see its scheduled weekdays.
 Choose date schedules the first session. Change date opens the calendar.
 Use Add date for another session. Tap Remove from Packs to cancel today's
