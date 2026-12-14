@@ -66,7 +66,12 @@
     return habWeek(planning);
   }
   function codesOn(date) {
-    const codes = [...new Set(v7Plans(date).map(r => r.code).filter(code => v7Item(code)))];
+    // Sync can replay records in key order. Start from Menu order, as in
+    // Sudak, and give the user's saved card positions priority below.
+    const wanted = new Set(v7Plans(date).map(r => r.code));
+    if (!wanted.size) return [];
+    const codes = [];
+    for (const {code} of ALL) if (wanted.delete(code)) codes.push(code);
     return StudyBoxOrder.ordered(codes, 'sudak', code => code);
   }
   function datesVisible() {
