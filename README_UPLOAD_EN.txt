@@ -1,4 +1,4 @@
-STUDY v035 · LEARNT AND BADGES · 14 DECEMBER 2026
+STUDY v036 · WEEKDAY COLORS · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -43,7 +43,14 @@ Lessons follow the order in Menu unless you move the cards in Sudak.
 Your saved order also applies to the day file.
 Tap any date or day heading to open just that day. Switch dates in the strip,
 use the arrows for adjacent days, or tap Week to see the full plan.
-Tap Add lessons on an empty day or + on a filled day to open the catalogue.
+Open a day and tap Add lessons to open the catalogue. On a filled day this
+button is below the lessons. Tap a day heading to open the day from the week.
+
+WEEKDAY COLORS
+Menu frames each scheduled lesson in the color of its next date. A full-width
+band shows each remaining date. The same colors mark the day cards and both
+weekday strips in Packs. Monday is white, Tuesday navy, Wednesday yellow,
+Thursday graphite, Friday burgundy, Saturday green and Sunday sand.
 
 MOVING ONE LESSON
 Tap a lesson in the week or day view. Choose a date in the calendar and tap

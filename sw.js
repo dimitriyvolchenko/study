@@ -1,7 +1,7 @@
-/* STUDY-SW-NETWORK-FIRST · v035 Learnt and Badges · 2026-12-14
+/* STUDY-SW-NETWORK-FIRST · v036 Weekday Colors · 2026-12-14
    Always ask the network for the HTML shell. Offline fallback uses the versioned cache.
    Never cache progress responses, wipe storage, or alter profile data. */
-const VERSION='2026-12-14-learnt-badges-v035';
+const VERSION='2026-12-14-weekday-colors-v036';
 const SHELL='study-pwa-shell-'+VERSION;
 const COURSES='study-pwa-courses-flat-v1';
 const BASE=new URL('./',self.location.href);
@@ -65,7 +65,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('message',event=>{
  if(event.data&&event.data.type==='ACTIVATE')self.skipWaiting();
 });
-const SHELL_BUILD = 'v035-learnt-badges-2026-12-14';
+const SHELL_BUILD = 'v036-weekday-colors-2026-12-14';
 
 // The release marker precedes the inline app icon. Only inspect the first 4 KiB.
 async function readShellBuild(response) {
