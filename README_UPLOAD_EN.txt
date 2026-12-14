@@ -1,14 +1,25 @@
-STUDY v031 · MOVE LESSONS · 14 DECEMBER 2026
+STUDY v032 · ROCKET DATES · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
 https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existing profile
 and progress keys. Open the updated app online once before using it without a connection.
 
+ROCKET AND DATES
+Tap the rocket beside a lesson in Menu or Rocket. Next to the date you want
+to move, tap Change date. Pick the new day and tap Move. Only that date
+changes. If the lesson is already there, Merge keeps one copy. The updated
+dates appear in the same window. Tap Done to close.
+Choose date schedules the first lesson. Add date schedules another session.
+Use Multiple dates for week tiles with lesson names and word counts.
+To cancel just one date, tap the minus beside it and confirm Remove date.
+
+Remove from Rocket takes the lesson out of the queue. All dates in Packs,
+the Sudak plan and study progress stay intact. Add to Rocket restores the
+lesson. Without upcoming dates it stays pinned until you remove it.
+
 WEEKLY PACKS
-Tap the rocket beside a lesson in Menu. Choose one or several dates and tap Done.
-Each tile shows the lessons and word count for that date. Tap a date again to
-remove the assignment. On Sunday the planner starts on the following Monday.
+On Sunday the planner starts on the following Monday.
 The arrows change weeks. Tap the date range to return to the current week.
 The week shows each day's section pictures and word count. The same picture
 and colour follow a section into the day list, the lesson picker and Other days.

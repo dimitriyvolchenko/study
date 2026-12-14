@@ -1,7 +1,7 @@
-/* STUDY-SW-NETWORK-FIRST · v031 Move Lessons · 2026-12-14
+/* STUDY-SW-NETWORK-FIRST · v032 Rocket Dates · 2026-12-14
    Always ask the network for the HTML shell. Offline fallback uses the versioned cache.
    Never cache progress responses, wipe storage, or alter profile data. */
-const VERSION='2026-12-14-move-lessons-v031';
+const VERSION='2026-12-14-rocket-dates-v032';
 const SHELL='study-pwa-shell-'+VERSION;
 const COURSES='study-pwa-courses-flat-v1';
 const BASE=new URL('./',self.location.href);
@@ -65,7 +65,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('message',event=>{
  if(event.data&&event.data.type==='ACTIVATE')self.skipWaiting();
 });
-const SHELL_BUILD = 'v031-move-lessons-2026-12-14';
+const SHELL_BUILD = 'v032-rocket-dates-2026-12-14';
 
 // The release marker precedes the inline app icon. Only inspect the first 4 KiB.
 async function readShellBuild(response) {
