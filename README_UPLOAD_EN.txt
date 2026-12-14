@@ -1,22 +1,25 @@
-STUDY v032 · ROCKET DATES · 14 DECEMBER 2026
+STUDY v033 · SHARED GRADES · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
 https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existing profile
 and progress keys. Open the updated app online once before using it without a connection.
 
-ROCKET AND DATES
-Tap the rocket beside a lesson in Menu or Rocket. Next to the date you want
-to move, tap Change date. Pick the new day and tap Move. Only that date
-changes. If the lesson is already there, Merge keeps one copy. The updated
-dates appear in the same window. Tap Done to close.
-Choose date schedules the first lesson. Add date schedules another session.
-Use Multiple dates for week tiles with lesson names and word counts.
-To cancel just one date, tap the minus beside it and confirm Remove date.
+MENU, SUDAK, PACKS AND CLOUD
+Tap the rocket beside a lesson in Menu to see its scheduled weekdays.
+Choose date schedules the first session. Change date opens the calendar.
+Use Add date for another session. Tap Remove from Packs to cancel today's
+and future dates for this lesson. Past records and study levels are kept.
+For just one date, use the minus beside it or open Move in that day's pack.
 
-Remove from Rocket takes the lesson out of the queue. All dates in Packs,
-the Sudak plan and study progress stay intact. Add to Rocket restores the
-lesson. Without upcoming dates it stays pinned until you remove it.
+STUDY LEVELS
+Menu and Sudak share Read, Review, Learn and Got it. Hold Clear for two
+seconds to reset a level. For conflicting old marks the newest change wins.
+A block moves to Learnt when every graded lesson in it reaches Got it.
+Open Learnt and tap Restore to show the block again with all marks intact.
+To file it again, tap Back to Learnt. A new mark resumes automatic filing.
+When a course has fewer than three unfinished lessons, a soft red outline
+and a remaining count in Menu indicate that more material is needed.
 
 WEEKLY PACKS
 On Sunday the planner starts on the following Monday.
@@ -35,9 +38,9 @@ Move. The arrows switch months. The app opens the new day and highlights
 the lesson. Close the calendar before confirming to leave the plan as it was.
 A check marks another date with this lesson. Merge keeps one copy on that
 date and removes only the original assignment. Other dates are unchanged.
-Tap Manage days for multiple dates and Rocket pinning.
+Tap Remove from Packs here to cancel only this occurrence.
+Tap Manage days to edit multiple dates.
 Assignments use local calendar dates and follow the current profile.
-Existing Rocket selections remain available in Rocket.
 
 Hold “export for em” for three seconds on each filled day to download its file.
 Attach the file to ChatGPT. It includes the day's material, the selected readings
