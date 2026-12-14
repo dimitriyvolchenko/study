@@ -1,4 +1,4 @@
-STUDY v028 · WEEKLY PACKS · 13 DECEMBER 2026
+STUDY v029 · SUDAK MENU · 14 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -6,7 +6,7 @@ https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existi
 and progress keys. Open the updated app online once before using it without a connection.
 
 WEEKLY PACKS
-Tap the rocket beside a lesson in Menu. Choose one or several dates and tap Готово.
+Tap the rocket beside a lesson in Menu. Choose one or several dates and tap Done.
 Each tile shows the lessons and word count for that date. Tap a date again to
 remove the assignment. On Sunday the planner starts on the following Monday.
 The arrows change weeks. Tap the date range to return to the current week.
@@ -15,21 +15,23 @@ on a filled day to search for more lessons. Tap a lesson to change its dates.
 Assignments use local calendar dates and follow the current profile.
 Existing Rocket selections remain available in Rocket.
 
-Hold JSON для ChatGPT for three seconds on each filled day to download its file.
+Hold “export for em” for three seconds on each filled day to download its file.
 Attach the file to ChatGPT. It includes the day's material, the selected readings
 and a Russian prompt for an educational story to listen to in Speechify.
 The download is local. No information is sent to ChatGPT automatically.
 
-Sudak shows today's plan. Hold Другие дни for three seconds to include other
-dates on this device until the day changes. Select Только сегодня to reset.
+Sudak shows today's plan. Hold Expand for three seconds beside the collapsed list
+of selected subdivisions to reveal Packs and Other days, even on an empty day.
+Tap Packs to open today's calendar. Hold Other days for three seconds to include other
+dates on this device until the day changes. Select Today only to reset.
 The same lesson appears only once in the combined list. The schedule is unchanged.
 Hold Checking for three seconds to practice all the visible words in random order.
 You can resume an unfinished round on this device with the same date and lesson set,
 repeat mistakes or start again. Reading-only cards have no questions.
-Habits shows the plan, daily workload, lesson completion and the latest Checking score.
+Cloud > Habits shows the plan, daily workload, lesson completion and the latest Checking score.
 
 FRENCH
-Open Français · notebook to see Bashkir alongside the French words and examples.
+Open French · notebook to see Bashkir alongside the French words and examples.
 The 42 lessons use the same codes and saved progress as before.
 
 SUDAK
@@ -40,16 +42,17 @@ Use the right and left arrows to move between word cards in Sudak order.
 One shows a single word with its translations. The arrows now move one word
 at a time, continuing into the next or previous card. They skip reading-only
 cards and wrap around at either end. Full list brings you back to the same word.
-Tap 화면 잠금 next to Arrange to lock the screen. Hold it for three seconds to unlock.
+Tap Lock next to Arrange to lock the screen. Hold it for three seconds to unlock.
 Use the sliders icon to fit the frame to your video. Tap the cross to return to Sudak.
 Hold Open chapter, Open lesson or Open assignment for five seconds to open the source.
 Hold Learned for three seconds to mark a card as learned. Repeat to restore its colors.
 Hold Arrange for three seconds, then tap a position to move that card in Sudak.
-Tap white 初, yellow 固, red 習 or green 憶 to change a Word Pack’s stage in place.
+Use the illustrated buttons to mark your stage. Read (book), Review (pencil),
+Drill (cards) and Got it (medal) keep the same four saved stages.
 When a stage is selected, the other four controls turn gray.
-Hold the × for two seconds to clear the mark. Releasing early cancels the reset.
-Tap 璃 to open a pack on a black glass screen. Tap it again to return to Sudak.
-Expand Кроссворд above Checking. Hold 십자말풀이 for two seconds to open the crossword for the current Sudak list.
+Hold Clear (eraser) for two seconds to clear the mark. Releasing early cancels the reset.
+Tap Glass to open a pack on a black glass screen. Tap it again to return to Sudak.
+Expand Crossword above Checking. Hold Crossword for two seconds to open the crossword for the current Sudak list.
 The crossword sits below a stationary frame for YouTube PiP. The frame holds
 the crossword controls. Hold Refresh for three seconds to add words from the
 current cards and keep matching answers. Hold Erase for five seconds to clear
@@ -78,7 +81,7 @@ optionally add five words on either side of the clock. Review the full-size imag
 before saving it for the Lock Screen.
 
 IPHONE WIDGETS
-In Sudak, open Виджеты iPhone. The iScreen tab creates a picture to import
+In Sudak, open iPhone widgets. The iScreen tab creates a picture to import
 into a photo widget. The Scriptable tab provides the script and copies the
 current set of words for import into Scriptable. Import the set again after
 changing the visible Sudak selection.
