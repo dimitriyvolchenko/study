@@ -107,19 +107,37 @@
   v7RecordMark = function (code, old, mark) {
     if (selected(code,todayISO())) recordMark(code,old,mark);
   };
+  function planRow(item,date,on,t) {
+    const code = item.code, previous = v7Record(code,date);
+    // A deselection is a sync tombstone. Re-adding restores any completed work.
+    if (previous) return {...previous, selected:on, t};
+    const base = markOf(code);
+    return {code, sec:item.sec, title:item.title, day:date, selected:on, t,
+      base, mark:base, done:false, plannedAt:t, source:'packs'};
+  }
+  function savePlan(rows) {
+    // Capture both sides of a move in one progress snapshot.
+    for (const row of rows) state.rocketDays[row.day+'|'+row.code] = row;
+    indexSchedule();
+    autoSave();
+  }
   function assign(code,date,on) {
     const item = v7Item(code);
     if (!item || selected(code,date) === on) return;
-    const t = nextProgressTime(), base = markOf(code);
-    const previous = v7Record(code,date);
-    // A deselection is a sync tombstone. Re-adding restores any completed work.
-    const row = previous ? {...previous} : {code, sec:item.sec, title:item.title, day:date,
-      base, mark:base, done:false, plannedAt:t, source:'packs'};
-    row.selected = on;
-    row.t = t;
-    state.rocketDays[date+'|'+code] = row;
-    indexSchedule();
-    autoSave();
+    savePlan([planRow(item,date,on,nextProgressTime())]);
+  }
+  function validDay(date) {
+    return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && habISO(habDate(date)) === date;
+  }
+  function moveLesson(code,from,to) {
+    if (from === to || !validDay(from) || !validDay(to)) return false;
+    const item = v7Item(code);
+    if (!item || !selected(code,from)) return false;
+    const t = nextProgressTime(), rows = [planRow(item,from,false,t)];
+    // Completion is date-specific. Keep an existing destination exactly as it is.
+    if (!selected(code,to)) rows.push(planRow(item,to,true,t));
+    savePlan(rows);
+    return true;
   }
   function pin(code) {
     state.rockets = state.rockets || {};
@@ -167,5 +185,5 @@
     go('#/packs');
   }
   window.StudyWeek = {pair,ko,shift,stamp,short,weekday,dayName,tiny,wordCount,packCount,size,count,selected,week,
-    codesOn,datesVisible,visible,reading,extras,saveExtras,assign,pin,pinned,showDate};
+    codesOn,datesVisible,visible,reading,extras,saveExtras,assign,moveLesson,pin,pinned,showDate};
 })();
