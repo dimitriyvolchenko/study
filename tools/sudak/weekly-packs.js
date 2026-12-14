@@ -9,6 +9,7 @@
     tick:'M4 12l5 5L20 6', close:'M6 6l12 12M18 6L6 18',
     save:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
     next:'M4 12h16m-7-7 7 7-7 7',
+    minus:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12h10',
     calendar:'M4 6h16v15H4zM8 3v6m8-6v6M4 11h16M8 15h2m4 0h2',
   };
   const icon = name => '<svg class="wk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="'+shapes[name]+'"/></svg>';
@@ -129,7 +130,7 @@
     if (scrollY !== y) window.scrollTo(0,y);
   }
   let current = null;
-  function modal(id, titleHTML, captionHTML, opener) {
+  function modal(id, titleHTML, captionHTML, opener, onDismiss) {
     if (current) current.finish();
     const dlg = document.createElement('dialog');
     dlg.id = id; dlg.lang = 'en'; dlg.className = 'wk-dialog';
@@ -150,9 +151,14 @@
       const button = opener?.isConnected ? opener : d.restore?.();
       button?.focus({preventScroll:true});
     }
+    function dismiss() {
+      if (current !== d) return;
+      finish();
+      onDismiss?.();
+    }
     current = d; d.finish = finish;
-    dlg.querySelectorAll('[data-week-close],[data-week-done]').forEach(b => b.onclick = finish);
-    dlg.oncancel = e => {e.preventDefault();finish();};
+    dlg.querySelectorAll('[data-week-close],[data-week-done]').forEach(b => b.onclick = dismiss);
+    dlg.oncancel = e => {e.preventDefault();dismiss();};
     document.body.append(dlg);
     document.documentElement.classList.add('wk-open');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open','');
@@ -180,19 +186,131 @@
   const moveStamp = (date, showYear) => showYear
     ? pair(stamp(date)+' '+date.slice(0,4),date.slice(0,4)+'년 '+ko.stamp(date))
     : pair(tiny(date), ko.stamp(date)+' '+ko.short[weekday(date)]);
-  function moveCalendar(code, from, opener) {
+  // Keep the action for changing an existing date separate from adding another one.
+  function rocketDateRow(date, active, removing) {
+    const year=date.slice(0,4), label=stamp(date)+' '+year;
+    const koDate=year+'년 '+ko.stamp(date);
+    const day=dayName(date), name=day+', '+label;
+    const hint=date===todayISO() ? '<small class="wk-r-today">Today · <span lang="ko">오늘</span></small>' :
+      '<small>'+year+'</small>';
+    if (removing) {
+      return '<div class="wk-r-confirm">'+
+        '<b>'+pair('Remove '+label+' from Packs?',koDate+' 일정을 삭제할까요?')+'</b>'+
+        '<div><button type="button" data-cancel-remove>'+pair('Cancel','취소')+'</button>'+
+        '<button type="button" data-confirm-remove="'+date+'">'+pair('Remove date','날짜 삭제')+'</button></div></div>';
+    }
+    return '<div class="wk-r-date'+(active?' wk-r-saved':'')+'">'+
+      '<button type="button" data-change-date="'+date+'" aria-label="Change date · '+name+'">'+
+        '<span class="wk-r-leaf" aria-hidden="true"><b>'+stamp(date).split(' ')[1]+'</b><strong>'+Number(date.slice(-2))+'</strong></span>'+
+        '<span class="wk-r-label">'+pair(day,ko.dayName(date))+hint+'</span>'+
+        '<span class="wk-r-change">'+pair('Change date','날짜 변경')+'</span></button>'+
+      '<button type="button" data-remove-date="'+date+'" aria-label="Remove from Packs · '+name+'" title="Remove date · 날짜 삭제">'+
+        icon('minus')+'</button></div>';
+  }
+  function openRocket(code,opener,focusDate='',message='') {
     const item=v7Item(code);
-    if (!item || !selected(code,from)) return;
+    if (!item) return;
     const source=lessonSection(item);
-    const d=modal('week-move',pair('Move lesson','수업 이동'),
+    const d=modal('week-rocket',pair('Rocket','로켓')+' · '+esc(code),
       '<span class="wk-picked"'+sourceStyle(source)+'>'+portrait(source)+
-        '<span><b>'+esc(item.title)+'</b> · '+esc(code)+'</span></span>',opener);
+      '<span><b>'+esc(item.title)+'</b><span class="wk-r-sub">'+words(code)+'</span></span></span>',opener);
+    paintImages(d.dlg.querySelector('header'));
+    d.restore=()=>document.querySelector('.screen.on [data-rocket="'+CSS.escape(code)+'"]');
+    const membership=document.createElement('button');
+    membership.type='button';
+    membership.dataset.rocketMembership='';
+    d.status.before(membership);
+    let removing='', historyOpen=false;
+    function draw(text='', highlight='') {
+      const dates=W.lessonDates(code), today=todayISO(), inQueue=rocketOn(code);
+      const upcoming=dates.filter(day=>day>=today);
+      const past=dates.filter(day=>day<today).reverse();
+      // Make yesterday's date directly movable when there is no next lesson.
+      if (!upcoming.length && past.length) upcoming.push(past.shift());
+      if (past.includes(highlight)) historyOpen=true;
+      const row=day=>rocketDateRow(day,day===highlight,day===removing);
+      const top=d.body.scrollTop;
+      d.body.innerHTML='<div class="wk-r-heading">'+pair('Dates in Packs','팩 일정')+'</div>'+
+        (dates.length ? upcoming.map(row).join('') :
+          '<p class="wk-r-empty">'+pair('No date yet','아직 날짜가 없어요')+'</p>')+
+        '<div class="wk-r-actions"><button type="button" data-add-date>'+icon('plus')+
+          (dates.length?pair('Add date','날짜 추가'):pair('Choose date','날짜 선택'))+'</button>'+
+          '<button type="button" data-multi-day>'+icon('calendar')+pair('Multiple dates','여러 날짜')+'</button></div>'+
+        (past.length?'<details class="wk-r-past"'+(historyOpen?' open':'')+'><summary>'+
+          pair('Past dates','지난 날짜')+' · '+past.length+'</summary>'+past.map(row).join('')+'</details>':'');
+      const historyList=d.body.querySelector('details');
+      if (historyList) historyList.ontoggle=()=>{if(historyList.isConnected)historyOpen=historyList.open;};
+      membership.dataset.inQueue=String(inQueue);
+      membership.innerHTML=inQueue ? icon('minus')+pair('Remove from Rocket','로켓에서 빼기') :
+        icon('plus')+pair('Add to Rocket','로켓에 추가');
+      d.status.innerHTML=text || (dates.length ?
+        pair('Dates stay in Packs.','로켓에서 빼도 일정은 유지됩니다.') :
+        pair('You can use Rocket without a date.','날짜 없이도 로켓에 추가할 수 있어요.'));
+      d.body.scrollTop=top;
+      if (highlight) {
+        const button=d.body.querySelector('[data-change-date="'+highlight+'"]');
+        button?.focus({preventScroll:true});
+        button?.scrollIntoView({block:'nearest'});
+      }
+    }
+    membership.onclick=()=>{
+      const add=membership.dataset.inQueue!=='true';
+      const changed=W.setInRocket(code,add);
+      if (changed) afterChange();
+      removing='';
+      draw(add ? pair('Added to Rocket','로켓에 추가했습니다') :
+        W.lessonDates(code).length ? pair('Removed. Dates stay in Packs.','로켓에서 뺐어요. 일정은 그대로입니다.') :
+        pair('Removed from Rocket','로켓에서 뺐어요.'));
+    };
+    d.body.onclick=e=>{
+      const b=e.target.closest('button');
+      if (!b) return;
+      const {changeDate,removeDate,confirmRemove}=b.dataset;
+      if (removeDate) {
+        removing=removeDate;
+        draw();
+        const cancel=d.body.querySelector('[data-cancel-remove]');
+        cancel?.focus({preventScroll:true});
+        cancel?.parentElement.scrollIntoView({block:'nearest'});
+      } else if (b.hasAttribute('data-cancel-remove')) {
+        const day=removing;
+        removing=''; draw();
+        d.body.querySelector('[data-remove-date="'+day+'"]')?.focus({preventScroll:true});
+      } else if (confirmRemove && removing===confirmRemove) {
+        removing='';
+        assign(code,confirmRemove,false);
+        afterChange();
+        draw(pair('Removed '+stamp(confirmRemove)+' from Packs',ko.stamp(confirmRemove)+' 일정을 삭제했습니다'));
+      } else if (b.hasAttribute('data-multi-day')) {
+        d.finish();
+        pick(code,opener,()=>openRocket(code,opener));
+      } else if (changeDate || b.hasAttribute('data-add-date')) {
+        if (changeDate && !selected(code,changeDate)) { draw(); return; }
+        d.finish();
+        moveCalendar(code,changeDate || '',opener,(to='')=>{
+          const info=to ? (changeDate ? pair('Moved to '+tiny(to),ko.tiny(to)+'로 옮겼습니다') :
+            pair('Added '+tiny(to),ko.tiny(to)+'에 추가했습니다')) : '';
+          openRocket(code,opener,to || changeDate,info);
+        });
+      }
+    };
+    draw(message,focusDate);
+  }
+  function moveCalendar(code, from, opener, back) {
+    const item=v7Item(code);
+    const adding=!from;
+    if (!item || (!adding && !selected(code,from))) return;
+    const source=lessonSection(item);
+    const d=modal('week-move',adding ? pair('Add date','날짜 추가') : pair('Move lesson','수업 이동'),
+      '<span class="wk-picked"'+sourceStyle(source)+'>'+portrait(source)+
+        '<span><b>'+esc(item.title)+'</b> · '+esc(code)+'</span></span>',opener,back);
     paintImages(d.dlg.querySelector('header'));
     const confirm=d.dlg.querySelector('[data-week-done]');
-    let month=from.slice(0,7)+'-01', target='', merge=false;
+    const start=from || todayISO();
+    let month=start.slice(0,7)+'-01', target='', merge=false;
     const calendar = document.createElement('div');
     calendar.className='wk-month';
-    d.body.innerHTML='<div class="wk-trip"><span class="wk-from"></span>'+
+    if (!adding) d.body.innerHTML='<div class="wk-trip"><span class="wk-from"></span>'+
       icon('next')+'<span class="wk-to"></span></div>';
     d.body.append(calendar);
     d.body.insertAdjacentHTML('beforeend','<div class="wk-move-options">'+
@@ -200,21 +318,26 @@
       '<button type="button" data-manage-days>'+pair('Manage days','요일 관리')+icon('right')+'</button></div>');
     d.dlg.querySelector('[data-manage-days]').onclick=()=>{
       d.finish();
-      pick(code,opener);
+      pick(code,opener,back);
     };
     function update() {
-      const acrossYears=month.slice(0,4)!==from.slice(0,4);
-      d.body.querySelector('.wk-from').innerHTML=moveStamp(from,acrossYears);
-      const to=d.body.querySelector('.wk-to');
-      to.classList.toggle('chosen',!!target);
-      to.innerHTML=target ? moveStamp(target,acrossYears) : pair('Pick a date','날짜 선택');
+      if (!adding) {
+        const acrossYears=month.slice(0,4)!==from.slice(0,4);
+        d.body.querySelector('.wk-from').innerHTML=moveStamp(from,acrossYears);
+        const to=d.body.querySelector('.wk-to');
+        to.classList.toggle('chosen',!!target);
+        to.innerHTML=target ? moveStamp(target,acrossYears) : pair('Pick a date','날짜 선택');
+      }
       merge=!!target && selected(code,target);
-      confirm.disabled=!target || !selected(code,from);
-      confirm.innerHTML=merge ? pair('Merge','합치기') : pair('Move','이동');
-      if (!selected(code,from)) {
+      const stale=!adding && !selected(code,from);
+      confirm.disabled=!target || stale || (adding && merge);
+      confirm.innerHTML=adding ? pair('Add','추가') : merge ? pair('Merge','합치기') : pair('Move','이동');
+      if (stale) {
         d.status.innerHTML=pair('This plan has changed. Reopen the day.','일정이 변경되었습니다. 날짜를 다시 여세요.');
       } else if (!target) {
-        d.status.innerHTML=pair('Choose a new date','옮길 날짜를 선택하세요');
+        d.status.innerHTML=adding ? pair('Choose a date','날짜를 선택하세요') : pair('Choose a new date','옮길 날짜를 선택하세요');
+      } else if (adding && merge) {
+        d.status.innerHTML=pair('Already on '+stamp(target),ko.stamp(target)+'에 이미 있어요');
       } else if (merge) {
         d.status.innerHTML=pair('Already on '+stamp(target)+'. Remove from '+stamp(from)+'?',
           ko.stamp(target)+'에 있어요. '+ko.stamp(from)+'에서 뺄까요?');
@@ -272,22 +395,27 @@
     };
     confirm.onclick=()=>{
       // Do not silently combine dates if a sync changed the destination while the dialog was open.
-      if (!target || merge!==selected(code,target) || !W.moveLesson(code,from,target)) {
+      if (!target || merge!==selected(code,target)) { drawMonth(); return; }
+      if (adding) {
+        if (merge) return;
+        assign(code,target,true);
+      } else if (!W.moveLesson(code,from,target)) {
         drawMonth();
         return;
       }
+      d.dirty=!!back;
       d.finish();
-      openDay(target,code);
+      if (back) back(target); else openDay(target,code);
     };
     drawMonth();
   }
-  function pick(code, opener) {
+  function pick(code, opener, back) {
     const item = v7Item(code);
     if (!item) return;
     const section=lessonSection(item);
     const d = modal('week-picker',pair('Packs','팩')+' · '+esc(code),
       '<span class="wk-picked"'+sourceStyle(section)+'>'+portrait(section)+
-      '<span><span class="wk-picked-source">'+sectionName(section)+'</span><b>'+esc(item.title)+'</b> · '+words(code)+'</span></span>',opener);
+      '<span><span class="wk-picked-source">'+sectionName(section)+'</span><b>'+esc(item.title)+'</b> · '+words(code)+'</span></span>',opener,back);
     paintImages(d.dlg.querySelector('header'));
     const day=opener?.closest('[data-week-day]')?.dataset.weekDay;
     d.restore = () => day
@@ -610,5 +738,5 @@
     SudakGlass.bindHold(check,3000,() => StudyChecking.open(active()));
     panel.append(other,check);
   }
-  Object.assign(W,{renderPacks,pick,mountSudak});
+  Object.assign(W,{renderPacks,pick,openRocket,mountSudak});
 })();

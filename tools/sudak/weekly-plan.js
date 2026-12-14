@@ -85,10 +85,15 @@
     return ALL.filter(it => visible(it.code) && !(PACKS[it.code] || []).length &&
       !studyExpertReading(it.sec, {c:it.code, guide:it.guide}));
   }
-  // A scheduled lesson joins Rocket until its last upcoming date. Legacy pinned
-  // lessons stay in Rocket, without being added to every new day.
+  // Each lesson can be pinned, follow its schedule or be explicitly excluded.
+  // The queue choice must never cancel an assignment or erase a completion.
   const pinned = rocketOn;
   const scheduled = new Map();
+  function lessonDates(code) {
+    return Object.values(state.rocketDays || {})
+      .filter(r => r?.selected && r.code === code && validDay(r.day))
+      .map(r => r.day).sort();
+  }
   function indexSchedule() {
     checkDate();
     scheduled.clear();
@@ -102,10 +107,14 @@
   const originalRebuild = rebuild;
   rebuild = function () { originalRebuild(); indexSchedule(); };
   indexSchedule();
-  rocketOn = code => pinned(code) || scheduled.has(code);
-  const recordMark = v7RecordMark;
+  rocketOn = code => !state.rockets?.[code]?.excluded && (pinned(code) || scheduled.has(code));
   v7RecordMark = function (code, old, mark) {
-    if (selected(code,todayISO())) recordMark(code,old,mark);
+    // A grade belongs to today's pack, even when the lesson is out of Rocket.
+    const row = v7Record(code,todayISO());
+    if (!row?.selected) return;
+    row.mark = mark || null;
+    row.done = !!mark && mark !== (row.base || null);
+    row.t = nextProgressTime();
   };
   function planRow(item,date,on,t) {
     const code = item.code, previous = v7Record(code,date);
@@ -139,26 +148,60 @@
     savePlan(rows);
     return true;
   }
-  function pin(code) {
+  function writeRocket(code, on, excluded) {
+    // Old "on: false" rows only removed a pin. Store an explicit exclusion
+    // in the same timestamped sync record so other devices see that choice.
     state.rockets = state.rockets || {};
-    state.rockets[code] = {on:!pinned(code), day:todayISO(), base:markOf(code), t:nextProgressTime()};
+    state.rockets[code] = {on, excluded, day:todayISO(), base:markOf(code), t:nextProgressTime()};
     autoSave();
+  }
+  function setInRocket(code, on) {
+    if (typeof on !== 'boolean' || !v7Item(code)) return false;
+    indexSchedule();
+    if (rocketOn(code) === on) return false;
+    writeRocket(code, on && !scheduled.has(code), !on);
+    return true;
+  }
+  function pin(code) {
+    if (v7Item(code)) writeRocket(code, !pinned(code), false);
   }
   bindRockets = function (root) {
     root.querySelectorAll('[data-rocket]').forEach(button => {
       const code = button.dataset.rocket;
       button.setAttribute('aria-haspopup','dialog');
-      button.setAttribute('aria-label','Packs · ' + code + ' · Choose days');
-      button.title = 'Choose days in Packs · 팩에서 요일 선택';
-      button.onclick = () => StudyWeek.pick(code, button);
-      const note = button.closest('.row')?.querySelector('.rocket-row-day small');
+      button.title = 'Manage Rocket and dates · 로켓 및 날짜 관리';
+      button.setAttribute('aria-label',code+' · '+button.title);
+      button.onclick = () => StudyWeek.openRocket(code, button);
+      const row = button.closest('.row');
+      if (!row) return;
       const dates = scheduled.get(code) || [];
-      if (note) {
-        const done = v7Record(code,todayISO())?.done && selected(code,todayISO()) ? '✓ ' : '';
-        note.innerHTML = dates.length ?
-          pair(done + dates.map(tiny).join(' · '), dates.map(ko.tiny).join(' · ')) :
-          pair('Pinned in Rocket', '로켓에 고정됨');
+      const today = v7Record(code,todayISO());
+      let info = row.querySelector('.rocket-row-day');
+      // The original row template only renders these controls for Rocket members.
+      // Keep the plan visible and the reading action available after removal.
+      if (!info && dates.length) {
+        info = document.createElement('div');
+        info.className = 'rocket-row-day';
+        info.append(document.createElement('small'));
+        if (row.classList.contains('guide') && today?.selected) {
+          const read = document.createElement('button');
+          read.type = 'button';
+          read.dataset.guideDone = code;
+          info.append(read);
+        }
+        row.append(info);
       }
+      if (!info) return;
+      const done = today?.selected && today.done ? '✓ ' : '';
+      const outside = !rocketOn(code);
+      info.querySelector('small').innerHTML = dates.length ?
+        pair(done + (outside ? 'Packs · ' : '') + dates.map(tiny).join(' · '),
+          (outside ? '팩 · ' : '') + dates.map(ko.tiny).join(' · ')) :
+        pair('Pinned in Rocket', '로켓에 고정됨');
+      const add = info.querySelector('[data-plan-today]');
+      if (add) add.innerHTML = pair('+ Today','오늘 추가');
+      const read = info.querySelector('[data-guide-done]');
+      if (read) read.innerHTML = done ? pair('Undo read','읽음 취소') : pair('✓ Read today','오늘 읽음');
     });
   };
   const drawRocket = renderRocket;
@@ -172,8 +215,8 @@
     });
     const caption = root?.querySelector('.v10-queue-tools p');
     if (caption) caption.innerHTML = pair(
-      'Tap 🚀 to choose days. Refresh adds selected lessons to today and keeps the rest of the week as planned.',
-      '🚀를 눌러 요일을 선택하세요. 오늘 목록에 수업을 추가해도 다른 날의 계획은 유지됩니다.');
+      'Tap 🚀 to change dates or remove a lesson from Rocket. Refresh adds lessons to today’s plan.',
+      '🚀를 눌러 날짜를 바꾸거나 로켓에서 수업을 빼세요. 새로고침하면 오늘 계획에 수업이 추가됩니다.');
     const empty = root?.querySelector(':scope > .tip');
     if (empty) empty.innerHTML = pair('In Menu, tap 🚀 beside a lesson to choose days in Packs.',
       '메뉴에서 수업 옆의 🚀를 눌러 팩에 넣을 요일을 선택하세요.');
@@ -185,5 +228,5 @@
     go('#/packs');
   }
   window.StudyWeek = {pair,ko,shift,stamp,short,weekday,dayName,tiny,wordCount,packCount,size,count,selected,week,
-    codesOn,datesVisible,visible,reading,extras,saveExtras,assign,moveLesson,pin,pinned,showDate};
+    codesOn,datesVisible,visible,reading,extras,saveExtras,assign,moveLesson,lessonDates,setInRocket,pin,pinned,showDate};
 })();
