@@ -615,7 +615,7 @@
       '<button type="button" data-day-step="-1" aria-label="Previous day">'+icon('left')+'</button>'+
       '<button type="button" data-day-step="1" aria-label="Next day">'+icon('right')+'</button></div>'+
       '<div class="wk-strip">'+dates.map((day,i)=>
-        '<button type="button" data-jump="'+day+'" aria-pressed="'+(day===date)+'" aria-label="'+dayName(day)+', '+stamp(day)+', '+packCount(lists[i].length)+'">'+
+        '<button type="button" data-jump="'+day+'" data-weekday="'+i+'" aria-pressed="'+(day===date)+'" aria-label="'+dayName(day)+', '+stamp(day)+', '+packCount(lists[i].length)+'">'+
           pair(short[i],ko.short[i])+'<b>'+Number(day.slice(-2))+'</b>'+
           '<span class="wk-dots">'+dotsFor(lists[i])+'</span></button>'
       ).join('')+'</div>'+dayBlock(date, lists[weekday(date)], true)+'</div>';
@@ -628,12 +628,12 @@
       '<button type="button" data-open-day="'+date+'"><small>'+dateLabel(date)+'</small>'+
       '<strong>'+pair(dayName(date),ko.dayName(date))+icon('right')+'</strong>';
     const add='type="button" data-catalog="'+date+'" aria-label="Add lessons for '+stamp(date)+'"';
-    return '<section class="wk-day'+(today?' wk-today':'')+'" data-week-day="'+date+'">'+
-      '<header>'+title+'<small>'+totals(codes)+'</small>'+(detail?'</div>':'</button>')+
-      (codes.length?'<button class="wk-round" '+add+'>'+icon('plus')+'</button>':'')+'</header>'+
+    return '<section class="wk-day'+(today?' wk-today':'')+'" data-week-day="'+date+'" data-weekday="'+weekday(date)+'">'+
+      '<header>'+title+'<small>'+totals(codes)+'</small>'+(detail?'</div>':'</button>')+'</header>'+
       (!codes.length ? '<div class="wk-free">'+art+'<h2>'+pair('No lessons yet','아직 수업이 없어요')+'</h2>'+
         '<button class="wk-btn wk-primary" '+add+'>'+icon('plus')+pair('Add lessons','수업 추가')+'</button></div>' :
         '<div class="wk-lessons">'+lessonGroups(codes.map(v7Item),date)+'</div>'+
+        (detail?'<button class="wk-btn wk-catalog-link" '+add+'>'+pair('Add lessons','수업 추가')+'</button>':'')+
         '<button type="button" class="wk-btn wk-hold wk-export" data-week-export="'+date+
         '" aria-label="export for em · '+stamp(date)+' · Hold for 3 seconds">'+icon('save')+
         '<b>'+pair('export for em','em용으로 내보내기')+'</b>'+pair('Hold 3s','3초 누르기')+'</button>'+
@@ -649,7 +649,7 @@
     const stats = pair(filled+' of 7 days · '+wordCount(total), '7일 중 '+filled+'일 · '+ko.wordCount(total));
     return '<header class="wk-hero"><div><h1>'+pair('Packs','팩')+'</h1><p>'+stats+
       '</p></div>'+art+'</header><section class="wk-calendar">'+weekNav(dates)+'<div class="wk-bars" style="--wk-rows:'+rows+'">'+dates.map((date,i) =>
-        '<button type="button" data-jump="'+date+'" aria-label="'+dayName(date)+', '+stamp(date)+', '+
+        '<button type="button" data-jump="'+date+'" data-weekday="'+i+'" aria-label="'+dayName(date)+', '+stamp(date)+', '+
         (lists[i].length ? packCount(lists[i].length)+', '+wordCount(amount[i])+', '+esc(sections[i].map(sectionLabel).join(', ')) : 'Add lessons')+'"'+
         (date===todayISO()?' aria-current="date"':'')+'><small>'+pair(short[i],ko.short[i])+'</small><strong>'+Number(date.slice(-2))+'</strong>'+
         calendarIcons(sections[i])+

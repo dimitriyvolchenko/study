@@ -11,7 +11,7 @@
   color:var(--ink); background:var(--paper); border-radius:14px; border:2px solid var(--edge);
   font:700 14px/1.25 var(--sys); padding:10px 14px; box-shadow:0 2px 0 var(--edge);
 }
-.wk-btn.wk-primary,.wk-round { background:var(--y); color:#241a16; }
+.wk-btn.wk-primary { background:var(--y); color:#241a16; }
 .wk-btn:active { transform:translateY(1px); box-shadow:0 1px 0 var(--edge); }
 .wk-btn:disabled { opacity:.53; cursor:default; }
 .wk-hold { overflow:hidden; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -75,11 +75,10 @@
 .wk-empty { padding:22px 18px; }
 .wk-empty h2,.wk-day h2 { font:800 21px/1.18 var(--sys); }
 #pagePacks .wk-empty p { margin:9px 0 15px; color:var(--ink2); }
-.wk-day { scroll-margin-top:calc(var(--nav-h) + env(safe-area-inset-top) + 55px); padding:0 12px 12px; }
+.wk-day { scroll-margin-top:calc(var(--nav-h) + env(safe-area-inset-top) + 55px); --day-pad:12px; padding:0 var(--day-pad) 12px; }
 .wk-day header { display:flex; justify-content:space-between; gap:6px; padding:12px 2px; align-items:center; }
 .wk-day header small { font-weight:600; }
-.wk-round,.wk-dialog header button { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; flex-shrink:0; }
-.wk-round { border:2px solid var(--edge); }
+.wk-dialog header button { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; flex-shrink:0; }
 .wk-day small,.wk-dialog small { display:block; font-size:12px; color:var(--ink2); }
 /* A single illustrated section header covers the adjoining lessons in the
    same order as the pack. Hue, title and the Menu artwork identify the source. */
@@ -185,7 +184,7 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
 .wk-check small { font-size:13px; }
 @media (max-width:365px) {
   .wk-bars { padding:10px 7px 4px; gap:3px; }
-  .wk-day { padding:0 10px 12px; }
+  .wk-day { --day-pad:10px; }
   .wk-nav b { font-size:14px; }
   #allBox .wk-sudak button { gap:4px; font-size:13px; }
 }
@@ -491,3 +490,66 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
   #week-move.wk-can-remove footer [role=status] { font-size:12px; }
   #week-move.wk-can-remove footer .wk-primary { min-width:75px; padding:6px 9px; }
 }
+
+/* One Monday-first palette for the lesson, the day and the week navigator.
+   Each ink stays readable in both themes, independently of the paper colour. */
+[data-weekday="0"] { --day-color:#fff;    --day-ink:#29211d; }
+[data-weekday="1"] { --day-color:#193661; --day-ink:#fff; }
+[data-weekday="2"] { --day-color:#ffd443; --day-ink:#29211d; }
+[data-weekday="3"] { --day-color:#515662; --day-ink:#fff; }
+[data-weekday="4"] { --day-color:#8a3343; --day-ink:#fff; }
+[data-weekday="5"] { --day-color:#287253; --day-ink:#fff; }
+[data-weekday="6"] { --day-color:#e6c695; --day-ink:#29211d; }
+
+/* Narrow keylines separate Monday white from light paper and navy from dark paper. */
+#secList .row[data-weekday], #pagePacks .wk-day[data-weekday] {
+  border:4px solid var(--day-color) !important;
+  box-shadow:0 0 0 1.5px var(--ink), 0 3px 0 1px var(--edge), inset 0 0 0 1px var(--line);
+}
+#secList .row[data-weekday] {
+  margin:8px 6px 10px; padding:12px 8px 0; border-radius:15px; overflow:hidden;
+  background:var(--paper);
+}
+#secList .row[data-weekday] .rocket-row-day {
+  flex-direction:column; align-items:stretch; padding:0; margin:10px -8px 0;
+}
+#secList .row[data-weekday] .rocket-row-day button { align-self:center; }
+#secList .row[data-weekday] .rocket-row-day > small {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:0; order:1;
+}
+#secList [data-pack-date] {
+  flex-wrap:wrap; justify-content:space-between; gap:4px 6px; background:var(--day-color); color:var(--day-ink);
+  padding:9px 12px 6px; border:0; border-top:1px solid #241a1633; border-radius:0;
+}
+#secList [data-pack-date] .wk-pair:first-child .wk-en {
+  font:800 clamp(17px,5.4vw,26px)/1.12 var(--brand);
+  text-transform:uppercase; letter-spacing:.025em;
+}
+#secList [data-pack-date] .wk-pair:last-child {
+  margin-left:auto; text-align:right; font-size:14px; font-variant-numeric:tabular-nums;
+}
+#secList [data-pack-date] .wk-ko { color:inherit; font-size:12px; opacity:1; }
+@media (max-width:360px) {
+  #secList [data-pack-date] { padding-inline:7px; }
+  #secList [data-pack-date] .wk-pair:last-child { font-size:12px; }
+  #secList [data-pack-date] .wk-pair:last-child .wk-ko { font-size:11px; }
+}
+/* A previous course may be dimmed. Keep the date colours at full strength. */
+#secList .list.old:has(> .row[data-weekday]) { opacity:1; filter:none; }
+#secList .list.old:has(> .row[data-weekday]) > .row:not([data-weekday]),
+#secList .list.old > .row[data-weekday] > :is(.head,.sl-grades) { opacity:.62; filter:saturate(.55); }
+
+#pagePacks .wk-day[data-weekday] {
+  background:linear-gradient(var(--day-color) 24px, var(--paper) 24px);
+}
+#pagePacks .wk-day > header {
+  margin:0 calc(-1 * var(--day-pad)) 12px; padding:9px var(--day-pad) 12px;
+  background:var(--day-color); color:var(--day-ink); border-bottom:1px solid #241a1633;
+}
+#pagePacks .wk-day > header :is(small,button,h2) { color:inherit; }
+#pagePacks .wk-day > header .wk-ko { opacity:1; }
+#pagePacks [data-open-day] strong { justify-content:space-between; }
+#pagePacks [data-jump] {
+  box-shadow:inset 0 0 0 2px var(--day-color), 0 0 0 1px var(--line);
+}
+#pagePacks .wk-catalog-link { width:100%; margin-bottom:8px; }

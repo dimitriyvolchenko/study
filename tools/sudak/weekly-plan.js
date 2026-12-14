@@ -169,6 +169,11 @@
       const row = button.closest('.row');
       if (!row) return;
       const dates = scheduled.get(code) || [];
+      // The earliest remaining session sets the frame. Repeated sessions
+      // keep their own weekday colours, including in the Learnt folder.
+      const inMenu = row.closest('#secList');
+      if (inMenu && dates.length) row.dataset.weekday = weekday(dates[0]);
+      else delete row.dataset.weekday;
       const today = v7Record(code,todayISO());
       let info = row.querySelector('.rocket-row-day');
       // Some lesson templates omit the date row. Keep the same badge and
@@ -191,6 +196,11 @@
         const prefix = date === todayISO() ? done : '';
         const year = date.slice(0,4);
         const same = year === clock.slice(0,4);
+        if (inMenu) {
+          return '<span data-pack-date="'+date+'" data-weekday="'+weekday(date)+'">'+
+            pair(prefix+dayName(date),ko.dayName(date))+
+            pair(stamp(date)+(same?'':' '+year),(same?'':year+'년 ')+ko.stamp(date))+'</span>';
+        }
         return '<span data-pack-date="'+date+'">'+
           pair(prefix+dayName(date)+' · '+stamp(date)+(same?'':' '+year),
             ko.dayName(date)+' · '+(same?'':year+'년 ')+ko.stamp(date))+'</span>';
