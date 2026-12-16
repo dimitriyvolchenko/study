@@ -1,4 +1,4 @@
-STUDY v037 · SUDAK PDF · 16 DECEMBER 2026
+STUDY v038 · PACKS PROGRESS · 16 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -15,9 +15,12 @@ and future dates for this lesson. Past records and study levels are kept.
 For just one date, use the minus beside it or open Move in that day's pack.
 
 STUDY LEVELS
-Menu and Sudak share Read, Review, Learn and Got it. Hold Clear for two
+Menu, Sudak and Packs share Read, Review, Learn and Got it. Hold Clear for two
 seconds to reset a level. For conflicting old marks the newest change wins.
-A block moves to Learnt when every graded lesson in it reaches Got it.
+Got it moves a lesson to the end of its own group in Menu. Clear or lower
+the grade to return the lesson to its original place among unfinished ones.
+Only a complete group moves to Learnt. All five lessons must reach Got it,
+or all remaining lessons in a shorter final group.
 Find Learnt at the end of the course, below your active blocks. Expand it to
 see the original cards and all their controls. Tap Restore below the review
 button to return the block to its usual place with every mark intact.
@@ -41,14 +44,24 @@ The week shows each day's section pictures and word count. The same picture
 and colour follow a section into the day list, the lesson picker and Other days.
 Lessons follow the order in Menu unless you move the cards in Sudak.
 Your saved order also applies to the day file.
+
+Use the grade buttons under a lesson in the week or day view to record a
+level for that date. This also updates the current grade everywhere the lesson
+appears. If the grade changes later, an earlier entry with a different level
+shows the level recorded on that date above the buttons.
+The battery averages the current grades of all gradable lessons on that day.
+No mark counts as 0%, Read as 25%, Review as 50%, Learn as 85% and Got it
+as 100%. Only a day with every graded lesson at Got it can show 100%.
 Tap any date or day heading to open just that day. Switch dates in the strip,
 use the arrows for adjacent days, or tap Week to see the full plan.
 Open a day and tap Add lessons to open the catalogue. On a filled day this
 button is below the lessons. Tap a day heading to open the day from the week.
 
 WEEKDAY COLORS
-Menu frames each scheduled lesson in the color of its next date. A full-width
-band shows each remaining date. The same colors mark the day cards and both
+Menu shows the weekday and calendar date for every assignment until you
+move or remove it. Past dates stay grey. If all dates are past, the entire
+lesson turns grey. Scheduling it again sets the frame to the next date's
+color and leaves earlier dates grey. The same colors mark the day cards and both
 weekday strips in Packs. Monday is white, Tuesday navy, Wednesday yellow,
 Thursday graphite, Friday burgundy, Saturday green and Sunday sand.
 
