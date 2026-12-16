@@ -1,6 +1,6 @@
-STUDY v038 · PACKS PROGRESS · 16 DECEMBER 2026
+STUDY v039 · PACKS CHECKING · 16 DECEMBER 2026
 
 The release manifest lists the SHA-256 digest of each app, course and supporting
 file in the flat archive. The HTML and service worker
-identify this release as v038-packs-progress-2026-12-16. The worker uses a new offline
+identify this release as v039-packs-checking-2026-12-16. The worker uses a new offline
 cache for this revision. Profile progress is stored separately.

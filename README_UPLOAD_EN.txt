@@ -1,4 +1,4 @@
-STUDY v038 · PACKS PROGRESS · 16 DECEMBER 2026
+STUDY v039 · PACKS CHECKING · 16 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -6,8 +6,8 @@ https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existi
 and progress keys. Open the updated app online once before using it without a connection.
 
 MENU, SUDAK, PACKS AND CLOUD
-To reorder tabs in Cloud, drag a handle under Bottom menu order or tap
-an arrow. Releasing the handle saves the new order for this profile.
+The default order after updating is Sudak, Packs, Menu, Cloud. To rearrange them in Cloud, drag a handle
+under Bottom menu order or tap an arrow. Releasing the handle saves the new order for this profile.
 Tap the rocket beside a lesson in Menu to see its scheduled weekdays.
 Choose date schedules the first session. Change date opens the calendar.
 Use Add date for another session. Tap Remove from Packs to cancel today's
@@ -38,6 +38,15 @@ tap Enable badge if offered. Allow notifications and check that badges
 are enabled for Study in iPhone Settings. No push subscription is required.
 
 WEEKLY PACKS
+Each vocabulary lesson shows up to five study words or expressions in
+lesson order. A plus sign with a number indicates additional words.
+In the week view or a single day, hold Checking for three seconds to
+practice all the words for that date, including any beyond the preview.
+Reading-only lessons have no questions. A day without words has a
+disabled Checking button. The quiz leaves the Sudak selection unchanged.
+Packs keeps unfinished rounds separately by date and profile on this device.
+The latest completed score for the chosen day appears in Cloud > Habits.
+
 On Sunday the planner starts on the following Monday.
 The arrows change weeks. Tap the date range to return to the current week.
 The week shows each day's section pictures and word count. The same picture
