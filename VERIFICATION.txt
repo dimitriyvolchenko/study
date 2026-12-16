@@ -1,6 +1,6 @@
-STUDY v036 · WEEKDAY COLORS · 14 DECEMBER 2026
+STUDY v037 · SUDAK PDF · 16 DECEMBER 2026
 
 The release manifest lists the SHA-256 digest of each app, course and supporting
 file in the flat archive. The HTML and service worker
-identify this release as v036-weekday-colors-2026-12-14. The worker uses a new offline
+identify this release as v037-sudak-pdf-2026-12-16. The worker uses a new offline
 cache for this revision. Profile progress is stored separately.

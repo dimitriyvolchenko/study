@@ -1,4 +1,4 @@
-STUDY v036 · WEEKDAY COLORS · 14 DECEMBER 2026
+STUDY v037 · SUDAK PDF · 16 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -76,6 +76,20 @@ Hold Checking for three seconds to practice all the visible words in random orde
 You can resume an unfinished round on this device with the same date and lesson set,
 repeat mistakes or start again. Reading-only cards have no questions.
 Cloud > Habits shows the plan, daily workload, lesson completion and the latest Checking score.
+
+SUDAK PDF FOR THE IPHONE 5 STAND
+In Sudak, hold Expand for three seconds and tap Export PDF. The file follows
+the current Sudak order and includes lessons added through Other days.
+For just today's cards, choose Today only in Other days before exporting.
+Each black page puts one word or concept in the stand opening, with its
+translation or explanation above the frame and along the sides.
+
+The default layout assumes portrait orientation lock and the Home button
+on the right. The pages look sideways until you place the phone in the stand.
+If the Home button is on the left, choose the left option. For a viewer
+that rotates with the phone, choose the landscape option instead.
+Check the preview, tap Create PDF, then Save PDF or Share if available.
+On the iPhone 5, display one full page at a time and hide the viewer controls.
 
 FRENCH
 Open French · notebook to see Bashkir alongside the French words and examples.
