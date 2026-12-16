@@ -145,6 +145,7 @@
     function finish() {
       if (current !== d) return;
       current = null;
+      d.cleanup?.();
       if (dlg.open && dlg.close) dlg.close();
       dlg.remove();
       document.documentElement.classList.remove('wk-open');
@@ -760,7 +761,9 @@
       '<button type="button" class="v12-summary-collapse" aria-controls="sudak-days" aria-expanded="true">Collapse<small lang="ko">접기</small></button></div>'+
       '<div class="v12-summary-body" id="sudak-days" hidden><div class="wk-sudak"><div>'+
       '<button type="button" class="wk-btn" data-open-packs>'+icon('calendar')+pair('Packs','팩')+'</button>'+
-      '<button type="button" class="wk-btn wk-hold" data-more-days aria-haspopup="dialog">'+pair('Other days · 3s','다른 요일 · 3초')+'</button></div>'+
+      '<button type="button" class="wk-btn wk-hold" data-more-days aria-haspopup="dialog">'+pair('Other days · 3s','다른 요일 · 3초')+'</button>'+
+      '<button type="button" class="wk-btn" data-export-pdf aria-haspopup="dialog"'+(codes.length?'':' disabled')+'>'+
+        icon('save')+pair('Export PDF','PDF 내보내기')+'</button></div>'+
       (extras.size ? '<p>'+pair('Today + '+currentDates.slice(1).map(tiny).join(', '),'오늘 + '+currentDates.slice(1).map(ko.tiny).join(', '))+'</p>' : '')+
       '</div></div>';
     const body = shell.querySelector('.v12-summary-body');
@@ -789,6 +792,8 @@
     };
     shell.querySelector('[data-open-packs]').onclick = () => showDate(today);
     SudakGlass.bindHold(shell.querySelector('[data-more-days]'),3000,moreDays);
+    const exportPDF=shell.querySelector('[data-export-pdf]');
+    exportPDF.onclick=()=>SudakPDFDialog.open(exportPDF,modal,icon);
     const other = document.createElement('details');
     other.className = 'wk-other';
     other.innerHTML = '<summary>Crossword <span lang="ko">십자말풀이</span></summary>';

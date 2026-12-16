@@ -1,0 +1,69 @@
+#allBox .wk-sudak [data-export-pdf] {
+  grid-column:1/-1; background:#161413; color:#fff7e5; border-color:var(--edge); gap:10px;
+}
+#allBox .wk-sudak [data-export-pdf] .wk-icon { color:#ffd443; }
+#sudak-pdf { height:min(87vh,742px); height:min(91dvh,742px); }
+#sudak-pdf [hidden] { display:none; }
+#sudak-pdf .wk-pair { gap:1px; }
+#sudak-pdf :is(header p,summary,.pdf-angle) > .wk-pair {
+  flex-direction:row; align-items:baseline; gap:7px; flex-wrap:wrap;
+}
+#sudak-pdf .wk-body { padding:12px; }
+#sudak-pdf .pdf-preview {
+  overflow:hidden; background:#000; border:2px solid var(--edge); color:#fff; border-radius:16px;
+}
+#sudak-pdf canvas { display:block; width:100%; height:auto; }
+#sudak-pdf .pdf-tools {
+  display:flex; align-items:center; justify-content:space-between; gap:4px; border-top:1px solid #393634;
+  padding:6px; background:#181715; color:#fff; font:650 13px/1.14 var(--sys);
+}
+#sudak-pdf .pdf-tools button {
+  display:grid; place-items:center; min-width:44px; min-height:44px; border-radius:12px;
+  background:#33312d; color:#fff; padding:4px 7px;
+}
+#sudak-pdf .pdf-tools button[aria-pressed=true] { color:#251a14; background:#ffd443; }
+#sudak-pdf .pdf-tools button:disabled { opacity:.45; }
+#sudak-pdf .pdf-angle { display:grid; gap:6px; margin-top:13px; font-weight:750; }
+#sudak-pdf select {
+  width:100%; min-width:0; color:var(--ink); background:var(--paper2); border:1px solid var(--line);
+  border-radius:12px; font:650 16px/1.2 var(--sys); padding:10px; min-height:44px;
+}
+#sudak-pdf .pdf-tip { margin:8px 0 12px; font-size:13px; color:var(--ink2); }
+#sudak-pdf .pdf-fit { border-top:1px solid var(--line); }
+#sudak-pdf summary { padding:12px 2px; cursor:pointer; font:700 14px/1.4 var(--sys); }
+#sudak-pdf .pdf-fit label {
+  display:grid; grid-template-columns:86px minmax(0,1fr) 48px; align-items:center; gap:7px;
+  font:650 13px/1.25 var(--sys); margin:3px 0;
+}
+#sudak-pdf .pdf-fit input { margin:0; width:100%; min-width:0; accent-color:var(--r); height:41px; }
+#sudak-pdf .pdf-fit output { text-align:right; font-variant-numeric:tabular-nums; }
+#sudak-pdf [data-pdf-reset] {
+  padding:6px 14px; min-height:44px; font:650 13px/1.2 var(--sys);
+  color:var(--ink); background:var(--paper2); border-radius:12px;
+}
+#sudak-pdf footer { justify-content:flex-end; padding:10px 12px 12px; gap:7px; }
+#sudak-pdf [role=status] { margin-right:auto; font-size:12px; min-width:0; }
+#sudak-pdf footer .wk-btn { padding:8px 12px; min-width:0; flex-shrink:0; text-decoration:none; text-align:center; }
+#sudak-pdf footer [role=status]:empty + button { width:100%; }
+@media (max-width:360px) {
+  #sudak-pdf footer .wk-btn { font-size:13px; padding:7px 9px; }
+  #sudak-pdf .wk-body { padding:8px; }
+}
+@media (min-height:700px) {
+  #sudak-pdf .pdf-preview { position:sticky; top:0; z-index:1; }
+}
+@media (max-height:470px) {
+  #sudak-pdf { width:min(96vw,860px); height:94dvh; }
+  #sudak-pdf > header, #sudak-pdf footer { padding:3px 12px; }
+  #sudak-pdf header p { display:none; }
+  #sudak-pdf .wk-body { padding:6px; }
+  #sudak-pdf canvas { max-height:calc(94dvh - 202px); object-fit:contain; }
+}
+@media (max-height:470px) and (min-width:520px) {
+  #sudak-pdf .wk-body { display:grid; grid-template-columns:1.1fr 1fr; align-items:start; gap:10px; }
+  #sudak-pdf .pdf-config { min-width:0; }
+  #sudak-pdf .pdf-angle { margin:0; }
+  #sudak-pdf .pdf-preview { position:sticky; top:0; }
+  #sudak-pdf .pdf-tools { padding:2px; gap:2px; }
+  #sudak-pdf .pdf-tools button { min-width:40px; padding:3px; }
+}
