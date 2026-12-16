@@ -65,20 +65,26 @@
     return best;
   }
 
-  function open(codes) {
+  function open(codes, packDay, opener) {
     if (active) active();
     const {words, lessons, missing} = collect(codes);
-    const profile = CURP, day = todayISO(), signature = v10Signature(words);
-    const key = 'study.sudak.checking.v1.' + profile;
-    const origin = document.activeElement;
+    const profile = CURP, day = packDay || todayISO(), signature = v10Signature(words);
+    // A dated review must not replace a paused Sudak round or another date's draft.
+    const key = packDay ? 'study.packs.checking.v1.' + profile + '.' + day :
+      'study.sudak.checking.v1.' + profile;
+    const origin = opener || document.activeElement;
+    const back = packDay ? ['Back to Packs','팩으로 돌아가기'] : ['Back to Sudak','수다크로 돌아가기'];
+    const dateLine = packDay ? '<small class="wc28-date">'+
+      pair(StudyWeek.dayName(day)+' · '+StudyWeek.stamp(day)+' '+day.slice(0,4),
+        day.slice(0,4)+'년 '+StudyWeek.ko.stamp(day)+' '+StudyWeek.ko.dayName(day))+'</small>' : '';
     const dialog = document.createElement('dialog');
     dialog.id = 'sudak-checking';
     dialog.lang = 'en';
     dialog.setAttribute('aria-labelledby', 'wc28-heading');
     dialog.setAttribute('aria-modal', 'true');
     dialog.innerHTML = '<div class="wc28-wrap">' +
-      '<header><h2 id="wc28-heading">'+pair('Checking','복습 테스트')+'</h2>' +
-      '<button type="button" data-checking="close" aria-label="Back to Sudak">✕</button></header>' +
+      '<header><h2 id="wc28-heading">'+pair('Checking','복습 테스트')+dateLine+'</h2>' +
+      '<button type="button" data-checking="close" aria-label="'+back[0]+'">✕</button></header>' +
       '<div class="wc28-stage"></div></div>';
     const stage = dialog.querySelector('.wc28-stage');
     const button = name => dialog.querySelector('[data-checking="' + name + '"]');
@@ -135,6 +141,7 @@
       viewport?.removeEventListener('resize', fit);
       viewport?.removeEventListener('scroll', fit);
       window.removeEventListener('hashchange', close);
+      window.removeEventListener('popstate', close);
       window.removeEventListener('pagehide', saveDraft);
       document.removeEventListener('visibilitychange', background);
       document.documentElement.classList.remove('wc28-open');
@@ -144,7 +151,7 @@
     }
     function background() {
       if (document.hidden) saveDraft();
-      else if (profile !== CURP || day !== todayISO()) close();
+      else if (profile !== CURP || (!packDay && day !== todayISO())) close();
     }
 
     function showQuestion() {
@@ -261,7 +268,7 @@
         '<div class="wc28-score">' + ok + ' / ' + words.length + '</div><p>' + pair('Correct answers','맞힌 문제 수') + '</p>' +
         (missed.length ? '<button type="button" data-checking="retry">' + pair('Retry mistakes · ' + missed.length, '오답 다시 풀기 · ' + missed.length) + '</button>' : '') +
         '<button type="button" data-checking="restart">' + pair('Take the quiz again','다시 풀기') + '</button>' +
-        '<button type="button" data-checking="return">' + pair('Back to Sudak','수다크로 돌아가기') + '</button></section>' + note +
+        '<button type="button" data-checking="return">' + pair(...back) + '</button></section>' + note +
         (missed.length ? '<h3>' + pair('Words to review','복습할 단어') + '</h3><ul>' + missed.map(i => {
           const word = words[i];
           return '<li><b lang="' + esc(word.lang) + '">' + studyPairedWordHTML(word.target, word.ba) + '</b>' +
@@ -281,6 +288,7 @@
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     });
     window.addEventListener('hashchange', close);
+    if (packDay) window.addEventListener('popstate', close);
     window.addEventListener('pagehide', saveDraft);
     document.addEventListener('visibilitychange', background);
     viewport?.addEventListener('resize', fit);
@@ -292,7 +300,8 @@
     fit();
     if (!words.length) {
       stage.innerHTML = '<section class="wc28-card"><h3>' + pair('No words to review','복습할 단어가 없습니다') + '</h3>' +
-        '<p>' + pair('Add a lesson with words to Sudak.','단어가 있는 수업을 수다크에 추가하세요.') + '</p></section>' + note;
+        '<p>' + (packDay ? pair('Add a lesson with words to this day.','이 날짜에 단어가 있는 수업을 추가하세요.') :
+          pair('Add a lesson with words to Sudak.','단어가 있는 수업을 수다크에 추가하세요.')) + '</p></section>' + note;
       return;
     }
     restoreDraft();

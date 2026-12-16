@@ -72,6 +72,18 @@
     return '<span class="wk-band">'+portrait(section)+'<span class="wk-subject">'+sectionName(section)+'</span>'+
       (date ? weekdayBadge(date) : '')+(section.han ? '<span class="wk-han" aria-hidden="true">'+esc(section.han)+'</span>' : '')+'</span>';
   }
+  // Use the same targets and word order as Sudak, including the Bashkir
+  // companions in French lessons. Reading-only assignments have no targets.
+  function wordPreview(item) {
+    const entries = v10Entries(item.code).filter(entry => entry.target.trim());
+    if (!entries.length) return '';
+    const words = entries.slice(0,5).map(entry =>
+      '<bdi lang="'+studyWordLanguage(entry,lessonSection(item))+'">'+
+        studyPairedWordHTML(entry.target.trim(),entry.ba)+'</bdi>');
+    return '<span class="wk-headwords" data-pack-words="'+esc(item.code)+'">'+
+      words.join('<span class="wk-sep" aria-hidden="true"> · </span>')+
+      (entries.length>5 ? ' <span class="wk-more-words">+'+(entries.length-5)+'</span>' : '')+'</span>';
+  }
   function lessonRow(item, date, adding) {
     const code=item.code, on=adding && selected(code,date);
     const attrs=adding ? 'data-add-code="'+esc(code)+'" aria-pressed="'+on+'"' :
@@ -79,7 +91,7 @@
     const lesson='<button type="button" class="'+(adding?'wk-item':'wk-lesson')+'" '+attrs+'>'+
       '<span class="wk-line-copy"><b>'+esc(item.title)+'</b><small><span class="wk-code">'+esc(code)+'</span>'+
       words(code)+'</small></span>'+(adding ? mark(on) :
-        '<span class="wk-move-tag">'+icon('calendar')+pair('Move','이동')+'</span>')+'</button>';
+        '<span class="wk-move-tag">'+icon('calendar')+pair('Move','이동')+'</span>')+wordPreview(item)+'</button>';
     if (adding || !studyCanGrade(item)) return lesson;
     return lesson+'<div class="sg-grade-row wk-grades" data-pack-grade="'+esc(code)+'" role="group" '+
       'aria-label="'+esc(code)+' · '+stamp(date)+' · Study level · 학습 단계">'+
@@ -703,6 +715,7 @@
     const add='type="button" data-catalog="'+date+'" aria-label="Add lessons for '+stamp(date)+'"';
     return '<section class="wk-day'+(today?' wk-today':'')+'" data-week-day="'+date+'" data-weekday="'+weekday(date)+'">'+
       '<header>'+title+'<small>'+totals(codes)+'</small>'+(detail?'</div>':'</button>')+battery(date)+'</header>'+
+      checkingButton(count(codes),date)+
       (!codes.length ? '<div class="wk-free">'+art+'<h2>'+pair('No lessons yet','아직 수업이 없어요')+'</h2>'+
         '<button class="wk-btn wk-primary" '+add+'>'+icon('plus')+pair('Add lessons','수업 추가')+'</button></div>' :
         '<div class="wk-lessons">'+lessonGroups(codes.map(v7Item),date)+'</div>'+
@@ -753,6 +766,10 @@
       page.querySelectorAll('[data-edit-code]').forEach(b => b.onclick = () =>
         moveCalendar(b.dataset.editCode,b.closest('[data-week-day]').dataset.weekDay,b));
       page.querySelectorAll('[data-pack-grade]').forEach(bindGrades);
+      page.querySelectorAll('[data-pack-checking]:enabled').forEach(b => {
+        const date = b.dataset.packChecking;
+        SudakGlass.bindHold(b,3000,() => StudyChecking.open(codesOn(date),date,b));
+      });
       page.querySelectorAll('[data-catalog]').forEach(b => b.onclick = () => catalog(b.dataset.catalog,b));
       page.querySelectorAll('[data-week-export]').forEach(b => SudakGlass.bindHold(b,3000,() => exportDay(b.dataset.weekExport)));
       const menu = page.querySelector('[data-menu]');
@@ -806,6 +823,13 @@
   window.addEventListener('hashchange', () => {
     if (location.hash !== '#/all') summaryOpenFor = '';
   });
+  function checkingButton(n,date) {
+    const attrs = date ? 'data-pack-checking="'+date+'"' : 'data-week-checking';
+    return '<button type="button" class="wk-btn wk-hold wk-check" aria-haspopup="dialog" '+
+      attrs+(n?'':' disabled')+'><strong>Checking <span lang="ko">복습 테스트</span></strong><small>'+
+      (n ? pair(wordCount(n)+' · Hold for 3s',ko.wordCount(n)+' · 3초간 누르기') :
+        pair('No words to check','복습할 단어가 없습니다'))+'</small></button>';
+  }
   function mountSudak(panel, crossword) {
     const currentDates = datesVisible(), today = currentDates[0];
     const active = () => Array.from(panel.querySelectorAll('#sudakSortList > [data-v9-code]'),card => card.dataset.v9Code);
@@ -871,14 +895,10 @@
     other.className = 'wk-other';
     other.innerHTML = '<summary>Crossword <span lang="ko">십자말풀이</span></summary>';
     other.append(crossword);
-    const check = document.createElement('button');
-    check.type='button'; check.className='wk-btn wk-hold wk-check';
-    check.dataset.weekChecking='';
-    check.disabled = !n;
-    check.innerHTML = '<strong>Checking <span lang="ko">복습 테스트</span></strong><small>'+
-      (n ? pair(wordCount(n)+' · Hold for 3s',ko.wordCount(n)+' · 3초간 누르기') : pair('No words to check','복습할 단어가 없습니다'))+'</small>';
-    SudakGlass.bindHold(check,3000,() => StudyChecking.open(active()));
-    panel.append(other,check);
+    panel.append(other);
+    panel.insertAdjacentHTML('beforeend',checkingButton(n));
+    const check=panel.lastElementChild;
+    SudakGlass.bindHold(check,3000,() => StudyChecking.open(active(),null,check));
   }
   Object.assign(W,{renderPacks,gradeChanged,pick,openRocket,mountSudak});
 })();

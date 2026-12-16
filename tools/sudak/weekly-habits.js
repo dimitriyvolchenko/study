@@ -97,12 +97,12 @@
         check.n + '개 중 ' + check.ok + '개 정답' + (check.near ? ' · 거의 정답 ' + check.near + '개' : '')));
       const tested = new Set(Array.isArray(check.codes) ? check.codes : []);
       if (check.n !== words || (tested.size && records.some(r => r.words && !tested.has(r.code)))) {
-        result.append(label('small', '', 'Results reflect the Sudak list at the time of the check.',
-          '확인 당시의 수다크 목록을 기준으로 한 결과입니다.'));
+        result.append(label('small', '', 'This quiz covered a different set of lessons.',
+          '테스트 당시의 수업 목록이 현재 목록과 다릅니다.'));
       }
       section.append(result);
     } else if (words && date <= todayISO()) {
-      section.append(label('p', 'wh-empty', 'No Sudak check yet.', '아직 수다크에서 확인하지 않았습니다.'));
+      section.append(label('p', 'wh-empty', 'No quiz yet.', '아직 테스트를 풀지 않았습니다.'));
     }
     const buttons = make('div', 'wh-actions');
     buttons.append(action('wh-plan', 'Open Packs', '팩 열기', () => StudyWeek.showDate(date)));

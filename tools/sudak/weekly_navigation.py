@@ -228,6 +228,34 @@ def _cloud_habits(html):
 
 
 def embed_navigation(html):
+    """Use Sudak, Packs, Menu, Cloud for new and upgraded profiles."""
+    html = _retire_rocket(html)
+    start = html.index('var V7_ROUTES = [')
+    end = html.index('function v7ReorderAt(', start)
+    nav = html[start:end]
+    if "v7Pref('tabOrder.v2'," in nav:
+        return html
+
+    # The first route is also the launch destination. Leave the old preference
+    # intact for older devices. Only an explicit reorder saves the new layout.
+    old = "var V7_ROUTES = ['#/', '#/all', '#/packs', '#/sync'];"
+    new = "var V7_ROUTES = ['#/all', '#/packs', '#/', '#/sync'];"
+    if old not in nav or nav.count("'tabOrder'") != 3:
+        raise ValueError("Unexpected Study tab order settings")
+    nav = nav.replace(old, new).replace(
+        " v7SetPref('tabOrder',ids);v7RenderNav();",
+        " if(!ProgressSync.same(ids,v7TabOrder()))v7SetPref('tabOrder',ids);\n v7RenderNav();"
+    ).replace("'tabOrder'", "'tabOrder.v2'")
+
+    # Move the original Menu button after Packs before the first paint.
+    home = html.index('  <button class="tab on" data-tab="#/" id="tabHome"')
+    sudak = html.index('  <button class="tab" data-tab="#/all" id="tabSudak"', home)
+    cloud = html.index('  <button class="tab" data-tab="#/sync" id="tabSync"', sudak)
+    return ''.join((html[:home], html[sudak:cloud], html[home:sudak],
+                    html[cloud:start], nav, html[end:]))
+
+
+def _retire_rocket(html):
     """Retire the stand-alone Rocket queue. Keep schedules and synced history."""
     html = _legacy_navigation(html)
     # The builder re-inlines pwa.css before every run, including repeat builds.
