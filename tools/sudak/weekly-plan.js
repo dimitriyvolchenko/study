@@ -98,7 +98,7 @@
     checkDate();
     scheduled.clear();
     for (const r of Object.values(state.rocketDays || {})) {
-      if (!r?.selected || r.day < clock || !validDay(r.day)) continue;
+      if (!r?.selected || !validDay(r.day)) continue;
       if (!scheduled.has(r.code)) scheduled.set(r.code, []);
       scheduled.get(r.code).push(r.day);
     }
@@ -107,10 +107,10 @@
   const originalRebuild = rebuild;
   rebuild = function () { originalRebuild(); indexSchedule(); };
   indexSchedule();
-  rocketOn = code => scheduled.has(code);
-  v7RecordMark = function (code, old, mark) {
-    // A grade belongs to today's pack only.
-    const row = v7Record(code,todayISO());
+  // A past assignment remains visible in Menu without becoming a new plan.
+  rocketOn = code => scheduled.get(code)?.at(-1) >= clock;
+  v7RecordMark = function (code, old, mark, day = todayISO()) {
+    const row = v7Record(code,day);
     if (!row?.selected) return;
     row.mark = mark || null;
     row.done = !!mark && mark !== (row.base || null);
@@ -168,11 +168,14 @@
       button.onclick = () => StudyWeek.openRocket(code, button);
       const row = button.closest('.row');
       if (!row) return;
-      const dates = scheduled.get(code) || [];
-      // The earliest remaining session sets the frame. Repeated sessions
-      // keep their own weekday colours, including in the Learnt folder.
       const inMenu = row.closest('#secList');
-      if (inMenu && dates.length) row.dataset.weekday = weekday(dates[0]);
+      const assignments = scheduled.get(code) || [];
+      const dates = inMenu ? assignments : assignments.filter(date => date >= clock);
+      // A repeat keeps the colour of its next date. Only a past-only lesson
+      // has a grey frame, even inside the Learnt folder.
+      const next = dates.find(date => date >= clock);
+      row.toggleAttribute('data-pack-past', !!inMenu && !!dates.length && !next);
+      if (inMenu && dates.length) row.dataset.weekday = weekday(next || dates.at(-1));
       else delete row.dataset.weekday;
       const today = v7Record(code,todayISO());
       let info = row.querySelector('.rocket-row-day');
@@ -197,7 +200,8 @@
         const year = date.slice(0,4);
         const same = year === clock.slice(0,4);
         if (inMenu) {
-          return '<span data-pack-date="'+date+'" data-weekday="'+weekday(date)+'">'+
+          return '<span data-pack-date="'+date+'" data-weekday="'+weekday(date)+'"'+
+            (date < clock ? ' data-pack-past' : '')+'>'+
             pair(prefix+dayName(date),ko.dayName(date))+
             pair(stamp(date)+(same?'':' '+year),(same?'':year+'년 ')+ko.stamp(date))+'</span>';
         }

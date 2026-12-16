@@ -348,5 +348,7 @@
   }
 
   window.addEventListener('hashchange', function () { if (active && location.hash !== '#/all') close(false); });
-  window.SudakGlass = {enhance: enhance, drawButton: drawButton, updateGrade: updateGrade, paintMarker: paintMarker, bindHold: bindHold, close: function () { close(true); }};
+  window.SudakGlass = {enhance: enhance, drawButton: drawButton, updateGrade: updateGrade, paintMarker: paintMarker,
+    gradeName: function (stage) { return grades[stage].slice(); },
+    bindHold: bindHold, close: function () { close(true); }};
 })();

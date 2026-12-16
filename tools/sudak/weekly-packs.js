@@ -76,10 +76,82 @@
     const code=item.code, on=adding && selected(code,date);
     const attrs=adding ? 'data-add-code="'+esc(code)+'" aria-pressed="'+on+'"' :
       'data-edit-code="'+esc(code)+'" aria-haspopup="dialog"';
-    return '<button type="button" class="'+(adding?'wk-item':'wk-lesson')+'" '+attrs+'>'+
+    const lesson='<button type="button" class="'+(adding?'wk-item':'wk-lesson')+'" '+attrs+'>'+
       '<span class="wk-line-copy"><b>'+esc(item.title)+'</b><small><span class="wk-code">'+esc(code)+'</span>'+
       words(code)+'</small></span>'+(adding ? mark(on) :
         '<span class="wk-move-tag">'+icon('calendar')+pair('Move','이동')+'</span>')+'</button>';
+    if (adding || !studyCanGrade(item)) return lesson;
+    return lesson+'<div class="sg-grade-row wk-grades" data-pack-grade="'+esc(code)+'" role="group" '+
+      'aria-label="'+esc(code)+' · '+stamp(date)+' · Study level · 학습 단계">'+
+      '<span data-grade-history hidden></span></div>';
+  }
+  function bindGrades(row) {
+    const code=row.dataset.packGrade, date=row.closest('[data-week-day]').dataset.weekDay;
+    for (const stage of [...STATUSES.map(s=>s.id),'']) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='word-stage-btn';
+      button.dataset.wordCode=code;
+      button.dataset.wordStage=stage;
+      SudakGlass.drawButton(button,stage);
+      const apply=()=>StudyGrades.set(code,stage,date);
+      if (stage) button.onclick=apply;
+      else SudakGlass.bindHold(button,2000,apply);
+      row.append(button);
+    }
+  }
+  function paintGrade(row) {
+    const code=row.dataset.packGrade, date=row.closest('[data-week-day]').dataset.weekDay;
+    const stage=StudyGrades.get(code);
+    SudakGlass.updateGrade(row,stage);
+    // A later review updates the shared buttons. Retain the original mark as
+    // context when opening a past date, without treating a plan as a review.
+    const previous=date<todayISO() ? StudyGrades.onDate(code,date) : undefined;
+    const history=row.querySelector('[data-grade-history]');
+    history.hidden=previous===undefined || previous===stage;
+    if (!history.hidden) {
+      const [en,kr]=previous ? SudakGlass.gradeName(previous) : ['Cleared','초기화'];
+      history.innerHTML=pair(stamp(date)+' · '+en,ko.stamp(date)+' · '+kr);
+    }
+  }
+  function battery(date) {
+    const attrs=date ? 'data-pack-progress="'+date+'" role="progressbar" aria-valuemin="0" aria-valuemax="100" '+
+      'aria-label="'+dayName(date)+' · '+stamp(date)+' · Study progress · 학습 진도"' : 'aria-hidden="true"';
+    return '<span class="wk-charge" '+attrs+'><span class="wk-cell"></span><span class="wk-percent"></span></span>';
+  }
+  function percent(codes) {
+    if (!codes.length) return null;
+    // Use Menu weights. Reserve 100% for a complete set, even in a large pack.
+    const points=codes.reduce((n,code)=>n+Math.round(100*(ST[StudyGrades.get(code)]?.w || 0)),0);
+    if (points===0 || points===100*codes.length) return points ? 100 : 0;
+    return Math.min(99,Math.max(1,Math.round(points/codes.length)));
+  }
+  function paintCharge(meter,value) {
+    if (!meter) return;
+    meter.style.setProperty('--wk-fill',(value || 0)+'%');
+    meter.querySelector('.wk-percent').textContent=value===null ? '—' : value+'%';
+    if (meter.hasAttribute('data-pack-progress')) {
+      meter.hidden=value===null;
+      if (value!==null) meter.setAttribute('aria-valuenow',value);
+    }
+  }
+  // Keep marks outside the static markup cache so a sync or a grade in
+  // another view can refresh the same controls without interrupting a hold.
+  let gradeLists=[];
+  function gradeChanged(code) {
+    const page=document.getElementById('pagePacks');
+    if (!page || !gradeLists.length) return;
+    const selector=code ? '[data-pack-grade="'+CSS.escape(code)+'"]' : '[data-pack-grade]';
+    page.querySelectorAll(selector).forEach(paintGrade);
+    page.querySelectorAll('[data-jump]').forEach(tile=>{
+      const codes=gradeLists[tile.dataset.weekday];
+      if (code && !codes.includes(code)) return;
+      const value=percent(codes);
+      if (!tile.dataset.dayLabel) tile.dataset.dayLabel=tile.getAttribute('aria-label');
+      tile.setAttribute('aria-label',tile.dataset.dayLabel+(value===null?'':', '+value+'% progress'));
+      paintCharge(tile.querySelector('.wk-charge'),value);
+      paintCharge(page.querySelector('[data-pack-progress="'+tile.dataset.jump+'"]'),value);
+    });
   }
   function lessonGroups(items,date,adding=false) {
     return sectionsOf(items).map(({section,items}) =>
@@ -618,7 +690,7 @@
       '<div class="wk-strip">'+dates.map((day,i)=>
         '<button type="button" data-jump="'+day+'" data-weekday="'+i+'" aria-pressed="'+(day===date)+'" aria-label="'+dayName(day)+', '+stamp(day)+', '+packCount(lists[i].length)+'">'+
           pair(short[i],ko.short[i])+'<b>'+Number(day.slice(-2))+'</b>'+
-          '<span class="wk-dots">'+dotsFor(lists[i])+'</span></button>'
+          '<span class="wk-dots">'+dotsFor(lists[i])+'</span>'+battery()+'</button>'
       ).join('')+'</div>'+dayBlock(date, lists[weekday(date)], true)+'</div>';
   }
   function dayBlock(date, codes, detail=false) {
@@ -630,7 +702,7 @@
       '<strong>'+pair(dayName(date),ko.dayName(date))+icon('right')+'</strong>';
     const add='type="button" data-catalog="'+date+'" aria-label="Add lessons for '+stamp(date)+'"';
     return '<section class="wk-day'+(today?' wk-today':'')+'" data-week-day="'+date+'" data-weekday="'+weekday(date)+'">'+
-      '<header>'+title+'<small>'+totals(codes)+'</small>'+(detail?'</div>':'</button>')+'</header>'+
+      '<header>'+title+'<small>'+totals(codes)+'</small>'+(detail?'</div>':'</button>')+battery(date)+'</header>'+
       (!codes.length ? '<div class="wk-free">'+art+'<h2>'+pair('No lessons yet','아직 수업이 없어요')+'</h2>'+
         '<button class="wk-btn wk-primary" '+add+'>'+icon('plus')+pair('Add lessons','수업 추가')+'</button></div>' :
         '<div class="wk-lessons">'+lessonGroups(codes.map(v7Item),date)+'</div>'+
@@ -645,7 +717,6 @@
     const filled = lists.filter(list => list.length).length;
     const sections=lists.map(subjects);
     const rows=Math.min(3,Math.max(1,...sections.map(s=>s.length)));
-    const max = Math.max(1,...amount);
     const total = amount.reduce((a,b)=>a+b,0);
     const stats = pair(filled+' of 7 days · '+wordCount(total), '7일 중 '+filled+'일 · '+ko.wordCount(total));
     return '<header class="wk-hero"><div><h1>'+pair('Packs','팩')+'</h1><p>'+stats+
@@ -654,9 +725,8 @@
         (lists[i].length ? packCount(lists[i].length)+', '+wordCount(amount[i])+', '+esc(sections[i].map(sectionLabel).join(', ')) : 'Add lessons')+'"'+
         (date===todayISO()?' aria-current="date"':'')+'><small>'+pair(short[i],ko.short[i])+'</small><strong>'+Number(date.slice(-2))+'</strong>'+
         calendarIcons(sections[i])+
-        '<b>'+(lists[i].length ? amount[i] || 'Aa' : icon('plus'))+'</b>'+
-        '<span class="wk-bar"><i style="width:'+(amount[i]?Math.max(8,Math.round(100*amount[i]/max)):0)+'%"></i></span></button>').join('')+'</div>'+
-      '<p class="wk-info">'+pair('Words per day · Tap a date to open it','일별 단어 수 · 날짜를 눌러 열기')+'</p></section>'+
+        '<b>'+(lists[i].length ? amount[i] || 'Aa' : icon('plus'))+'</b>'+battery()+'</button>').join('')+'</div>'+
+      '<p class="wk-info">'+pair('Words and progress · Tap a date to open it','단어 수와 학습 진도 · 날짜를 눌러 열기')+'</p></section>'+
       (filled ? dates.map((date,i) => lists[i].length ? dayBlock(date,lists[i]) : '').join('') :
         '<section class="wk-empty"><h2>'+pair('Create your first pack','첫 팩 만들기')+'</h2><p>'+
         pair('Choose a date above, or tap 🚀 beside a lesson in Menu to add it to several days.',
@@ -682,11 +752,14 @@
       }
       page.querySelectorAll('[data-edit-code]').forEach(b => b.onclick = () =>
         moveCalendar(b.dataset.editCode,b.closest('[data-week-day]').dataset.weekDay,b));
+      page.querySelectorAll('[data-pack-grade]').forEach(bindGrades);
       page.querySelectorAll('[data-catalog]').forEach(b => b.onclick = () => catalog(b.dataset.catalog,b));
       page.querySelectorAll('[data-week-export]').forEach(b => SudakGlass.bindHold(b,3000,() => exportDay(b.dataset.weekExport)));
       const menu = page.querySelector('[data-menu]');
       if (menu) menu.onclick = () => go('#/');
     }
+    gradeLists=lists.map(codes=>codes.filter(code=>studyCanGrade(v7Item(code))));
+    gradeChanged();
     if (W.focusDate) {
       const date = W.focusDate; W.focusDate = '';
       requestAnimationFrame(() => {
@@ -807,5 +880,5 @@
     SudakGlass.bindHold(check,3000,() => StudyChecking.open(active()));
     panel.append(other,check);
   }
-  Object.assign(W,{renderPacks,pick,openRocket,mountSudak});
+  Object.assign(W,{renderPacks,gradeChanged,pick,openRocket,mountSudak});
 })();

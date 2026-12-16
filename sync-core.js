@@ -68,7 +68,8 @@ function installHabitsDateFix(){
  var fixed=function(codes,day,word){
   var s=root.state||{},log=s[word?'wordLog':'stageLog']||{},marks=s[word?'wordMarks':'marks']||{},latest=null;
   Object.keys(log).forEach(function(k){var at=k.indexOf('|'),code=k.slice(at+1),r=log[k];if(k.slice(0,at)===day&&codes[code]&&r&&r.s&&(!latest||r.t>latest.t))latest=r;});
-  Object.keys(codes).forEach(function(code){var r=marks[code];if(r&&r.s&&r.t){var d=new Date(r.t),iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);if(iso===day&&(!latest||r.t>latest.t))latest=r;}});
+  // A dated Packs edit belongs to the selected day, regardless of edit time.
+  Object.keys(codes).forEach(function(code){var r=marks[code];if(r&&r.s&&r.t){var d=new Date(r.t),iso=r.day||d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);if(iso===day&&(!latest||r.t>latest.t))latest=r;}});
   return latest;
  };
  fixed.__habitsDateFix=true;

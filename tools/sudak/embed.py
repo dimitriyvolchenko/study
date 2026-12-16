@@ -44,6 +44,11 @@ def embed_sudak(html):
     html = embed_wallpaper(html)
     html = embed_answers(html)
     html = embed_navigation(html)
+    # The legacy fallback in Habits only has an edit time for older grades.
+    # A Packs edit also supplies the study date it was recorded against.
+    for name in ("m", "r"):
+        legacy = f"habISO(new Date({name}.t))===day"
+        html = html.replace(legacy, f"({name}.day||habISO(new Date({name}.t)))===day")
     # Limit all Sudak consumers, including PiP, widgets and games, to the same days.
     html = html.replace("if(!rocketOn(it.c))return;", "if(!StudyWeek.visible(it.c))return;")
     html = html.replace("v7Selected().filter(function(it){return !it.guide&&STORIES[it.code]&&!(PACKS[it.code]||[]).length;})",
@@ -82,8 +87,8 @@ def embed_sudak(html):
                       "v030-visual-packs-r2-2026-12-14", "v031-move-lessons-2026-12-14",
                       "v032-rocket-dates-2026-12-14", "v033-shared-grades-2026-12-14",
                       "v034-shared-grades-2026-12-14", "v035-learnt-badges-2026-12-14",
-                      "v036-weekday-colors-2026-12-14"):
-        html = html.replace(old_build, "v037-sudak-pdf-2026-12-16")
+                      "v036-weekday-colors-2026-12-14", "v037-sudak-pdf-2026-12-16"):
+        html = html.replace(old_build, "v038-packs-progress-2026-12-16")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
@@ -99,8 +104,9 @@ def embed_sudak(html):
                       "Study v033 · Shared Grades · 14.12.2026",
                       "Study v034 · Shared Grades · 14.12.2026",
                       "Study v035 · Learnt & Badges · 14.12.2026",
-                      "Study v036 · Weekday Colors · 14.12.2026"):
-        html = html.replace(old_label, "Study v037 · Sudak PDF · 16.12.2026")
+                      "Study v036 · Weekday Colors · 14.12.2026",
+                      "Study v037 · Sudak PDF · 16.12.2026"):
+        html = html.replace(old_label, "Study v038 · Packs Progress · 16.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

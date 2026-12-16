@@ -195,10 +195,21 @@
 
   // Older builds tracked Menu and Sudak independently. A newer clear wins
   // over a previous grade too. Reading old progress never rewrites history.
+  function latestGrade(menu, sudak) {
+    return sudak && (!menu || (+sudak.t || 0) >= (+menu.t || 0)) ? sudak : menu;
+  }
   function getGrade(code) {
-    var menu = state.marks?.[code], sudak = state.wordMarks?.[code];
-    var latest = sudak && (!menu || (+sudak.t || 0) >= (+menu.t || 0)) ? sudak : menu;
-    return latest?.s || '';
+    return latestGrade(state.marks?.[code], state.wordMarks?.[code])?.s || '';
+  }
+  function gradeOnDate(code, date) {
+    var key = date + '|' + code;
+    var logged = latestGrade(state.stageLog?.[key], state.wordLog?.[key]);
+    // Older plans may predate the logs. A baseline copied when scheduling
+    // a lesson is not evidence of study on that day.
+    var plan = v7Record(code, date);
+    if (!logged && !plan?.done) return;
+    var stage = logged ? logged.s : plan.mark;
+    if (!stage || Object.prototype.hasOwnProperty.call(ST, stage)) return stage || '';
   }
 
   // Cloud can contain hundreds of rows. Rebuild its filtered list on
@@ -240,6 +251,7 @@
       var card = findCard(code);
       if (card) paintGrade(card, getGrade(code));
       window.StudyLessons?.gradeChanged?.(code);
+      window.StudyWeek?.gradeChanged?.(code);
     });
     renderRing();
     refreshCloudGrades(codes);
@@ -251,13 +263,19 @@
     });
   }
 
-  function setGrade(code, stage) {
+  function setGrade(code, stage, packDate) {
     if (!v7Item(code)) return false;
     if (stage == null) stage = '';
     if (typeof stage !== 'string' || (stage && !Object.prototype.hasOwnProperty.call(ST, stage))) return false;
+    // A move or a sync may have removed the occurrence during a long press.
+    if (packDate !== undefined && !StudyWeek.selected(code, packDate)) return false;
+    var day = packDate || todayISO();
     var mark = {s: stage || null, t: nextProgressTime()};
-    var dayKey = todayISO() + '|' + code;
-    v7RecordMark(code, markOf(code), mark.s);
+    // Keep the real edit timestamp for sync, and the chosen study date for
+    // Habits. Revising a past pack must not create another session today.
+    if (packDate) mark.day = day;
+    var dayKey = day + '|' + code;
+    v7RecordMark(code, markOf(code), mark.s, day);
     state.marks[code] = state.wordMarks[code] = mark;
     state.stageLog[dayKey] = state.wordLog[dayKey] = mark;
     // Persist one snapshot before scheduling sync. Keep the current card,
@@ -273,7 +291,7 @@
     refreshGrades([code]);
     return true;
   }
-  window.StudyGrades = Object.freeze({get: getGrade, set: setGrade});
+  window.StudyGrades = Object.freeze({get: getGrade, set: setGrade, onDate: gradeOnDate});
   markOf = function (code) { return getGrade(code) || null; };
   setMark = setGrade;
 

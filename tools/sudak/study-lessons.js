@@ -9,11 +9,20 @@ function studyCanGrade(item) {
   const list = document.getElementById('secList');
   const renderCourse = renderSec, drawHome = renderHome;
   const prefKey = id => 'learnt.visible.' + id;
+  const originalRows = new WeakMap();
   let folder, blocks = [], byCode = new Map();
 
   function decorateGrades(block) {
-    block.querySelectorAll('.row .marks').forEach(row => {
+    const rows = [];
+    originalRows.set(block, rows);
+    block.querySelectorAll('.list > .row').forEach(lesson => {
+      const row = lesson.querySelector('.marks');
+      if (!row) {
+        rows.push({lesson}); // Ungraded instructions stay with the group.
+        return;
+      }
       const code = row.querySelector('[data-code]').dataset.code;
+      rows.push({lesson, code});
       row.className = 'sg-grade-row sl-grades';
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', code + ' · Study level · 학습 단계');
@@ -49,9 +58,20 @@ function studyCanGrade(item) {
 
   function refreshBlock(block) {
     const id = block.dataset.block;
-    const codes = Array.from(block.querySelectorAll('.sl-grades [data-word-stage="done"]'),
-      button => button.dataset.wordCode);
-    const complete = codes.length && codes.every(code => StudyGrades.get(code) === 'done');
+    // Only the visible order changes. Reviews, Restore and a later downgrade
+    // all use the source order, including for a shorter final group.
+    const codes = [], pending = [], done = [];
+    for (const {lesson, code} of originalRows.get(block)) {
+      if (code) codes.push(code);
+      if (code && StudyGrades.get(code) === 'done') done.push(lesson);
+      else pending.push(lesson);
+    }
+    const body = block.querySelector('.list');
+    pending.concat(done).forEach((lesson, index) => {
+      const current = body.children[index];
+      if (current !== lesson) body.insertBefore(lesson, current);
+    });
+    const complete = codes.length > 0 && done.length === codes.length;
     const stamp = complete && signature(codes);
     const archived = complete && v7Pref(prefKey(id), '') !== stamp;
     const parent = archived ? folder : list;

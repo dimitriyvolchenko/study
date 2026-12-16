@@ -90,6 +90,7 @@ html.sg-view-open, html.sg-view-open body { overflow: hidden !important; overscr
   margin-inline: auto;
   padding: 3px 0;
 }
+#pagePacks .wk-grades > button.word-stage-btn,
 #secList .sl-grades > button.word-stage-btn,
 #allBox .v11-cozy-pack .sg-grade-row > button.word-stage-btn,
 #allBox #sudak-glass-dialog .sg-grade-row > button.word-stage-btn {
@@ -122,9 +123,9 @@ html.sg-view-open, html.sg-view-open body { overflow: hidden !important; overscr
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-:is(#allBox, #secList) .sg-grade-row > button > span { pointer-events: none; }
-:is(#allBox, #secList) .sg-grade-row > button > [lang="ko"] { font-size: .9em; font-weight: 500; opacity: .85; }
-:is(#allBox, #secList) .sg-grade-row > button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+:is(#allBox, #secList, #pagePacks) .sg-grade-row > button > span { pointer-events: none; }
+:is(#allBox, #secList, #pagePacks) .sg-grade-row > button > [lang="ko"] { font-size: .9em; font-weight: 500; opacity: .85; }
+:is(#allBox, #secList, #pagePacks) .sg-grade-row > button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 #allBox .v11-cozy-pack > .kh .mnow {
   display: inline-grid;
   place-items: center;
@@ -179,7 +180,7 @@ html.sg-view-open, html.sg-view-open body { overflow: hidden !important; overscr
   inherits: false;
   initial-value: 0deg;
 }
-:is(#allBox, #secList) .sg-grade-row .sg-holding .sg-picture::after {
+:is(#allBox, #secList, #pagePacks) .sg-grade-row .sg-holding .sg-picture::after {
   content: '';
   position: absolute;
   inset: 1px;
@@ -192,7 +193,7 @@ html.sg-view-open, html.sg-view-open body { overflow: hidden !important; overscr
 }
 @keyframes sg-hold-sweep { to { --sg-hold-sweep: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
-  :is(#allBox, #secList) .sg-grade-row .sg-holding .sg-picture::after { animation: none; background: white; }
+  :is(#allBox, #secList, #pagePacks) .sg-grade-row .sg-holding .sg-picture::after { animation: none; background: white; }
 }
 #allBox #sudak-glass-dialog button:disabled { opacity: .4; }
 #allBox #sudak-glass-dialog .chk-l .ok input { color: #a7eab9; }
