@@ -1,9 +1,17 @@
-STUDY v039 · PACKS CHECKING · 16 DECEMBER 2026
+STUDY v040 · PORTRAIT & RAIN · 18 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
 https://dimitriyvolchenko.github.io/study/refresh.html. The app keeps the existing profile
 and progress keys. Open the updated app online once before using it without a connection.
+
+TOOLBAR AND THEMES
+The red header extends behind the status area. The row below it contains
+Back, the Study home button, light/dark, Rain, marks, Hard save and Freeze.
+Tap the cloud to use the blue-grey rain theme. Tap it again to restore your
+last setting. Cloud > Appearance offers Auto, Light, Dark and Rain.
+Tap the disk to save and verify progress. Tap the snowflake to freeze
+the screen. Hold it for two seconds and release to unlock.
 
 MENU, SUDAK, PACKS AND CLOUD
 The default order after updating is Sudak, Packs, Menu, Cloud. To rearrange them in Cloud, drag a handle
@@ -103,10 +111,14 @@ SUDAK PDF FOR THE IPHONE 5 STAND
 In Sudak, hold Expand for three seconds and tap Export PDF. The file follows
 the current Sudak order and includes lessons added through Other days.
 For just today's cards, choose Today only in Other days before exporting.
-Each black page puts one word or concept in the stand opening, with its
-translation or explanation above the frame and along the sides.
+Each black page shows one word or concept with its translation or explanation.
 
-The default layout assumes portrait orientation lock and the Home button
+For an upright iPhone 5, choose Portrait under iPhone 5 orientation.
+The Home button goes at the bottom. The term appears above the explanation
+and the lower part of the page stays clear of the stand. Adjust frame only
+applies to sideways layouts. Study remembers the last exported orientation.
+
+The initial layout assumes portrait orientation lock and the Home button
 on the right. The pages look sideways until you place the phone in the stand.
 If the Home button is on the left, choose the left option. For a viewer
 that rotates with the phone, choose the landscape option instead.
