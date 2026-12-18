@@ -1,0 +1,83 @@
+/* A stormy sky behind opaque reading surfaces. Keep the study levels,
+   calendar colours and full-screen study tools on their own palettes. */
+:root[data-theme="dark"][data-weather="rain"] {
+  color-scheme: dark;
+  --bg: #203446;
+  --paper: #293f52;
+  --paper2: #334e63;
+  --ink: #f3f9ff;
+  --ink2: #dce9f3;
+  --muted: #bfd2e1;
+  --line: #59758a;
+  --line2: #486378;
+  --edge: #142b3e;
+  --sky: #79a7be;
+  --sky-d: #31546b;
+  --gray: #9cb1c0;
+  --gray-d: #4b6376;
+  --shadow: 0 2px 0 #11263866, 0 10px 22px #10253842;
+  --rain-light: #a8e4ff;
+  --rain-sky: linear-gradient(155deg, #45647b, #2a465c 55%, #243c51);
+  /* A tiny, static tile of windblown streaks, drawn behind the text. */
+  --rain-streaks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='144' viewBox='0 0 168 144'%3E%3Cg fill='none' stroke='%23d0eeff' stroke-linecap='round'%3E%3Cpath opacity='.14' d='M26 7l-4 12M88 39l-5 15M145 8l-2 6M58 97l-3 9M153 82l-6 18M18 128l-2 6'/%3E%3Cpath opacity='.08' d='M67 3l-6 18M154 49l-2 6M16 58l-5 15M47 37l-3 9M104 104l-7 21M72 68l-2 6M137 131l-2 6M24 95l-2 6M127 64l-4 12M110 10l-3 9'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-theme="dark"][data-weather="rain"] .kbg {
+  background:
+    var(--rain-streaks),
+    radial-gradient(ellipse at 12% 5%, #81a9bf55, transparent 54%),
+    radial-gradient(ellipse at 98% 74%, #7ea5bf38, transparent 55%),
+    linear-gradient(#2a455b, var(--bg));
+}
+:root[data-theme="dark"][data-weather="rain"] .kbg i { color: #bbdcf2; }
+:root[data-theme="dark"][data-weather="rain"] #tabs {
+  background: #1b3449;
+  border-color: #6a96b2;
+}
+:root[data-theme="dark"][data-weather="rain"] #tabs .tab:not(.on) { color: var(--muted); }
+:root[data-theme="dark"][data-weather="rain"] #tabs .tab.on { color: var(--rain-light); }
+:root[data-theme="dark"][data-weather="rain"] #tabs .tab.on::after {
+  background: var(--rain-light);
+  border-color: #1b3449;
+}
+
+/* Leave the user's photograph in its original colours. */
+:root[data-theme="dark"][data-weather="rain"] #allBox { --sd-accent: var(--rain-light); }
+:root[data-theme="dark"][data-weather="rain"] :is(.lv-sign, .poster) {
+  background: var(--rain-streaks), var(--rain-sky);
+}
+:root[data-theme="dark"][data-weather="rain"] .lv-sign::before,
+:root[data-theme="dark"][data-weather="rain"] .poster .band {
+  background: repeating-linear-gradient(90deg, #8cb5cd 0 12px, #3a5c73 12px 24px);
+}
+:root[data-theme="dark"][data-weather="rain"] .lv-sign :is(b, p) { color: var(--ink); }
+:root[data-theme="dark"][data-weather="rain"] .lv-sign small { color: var(--ink2); }
+:root[data-theme="dark"][data-weather="rain"] .lv-hud .coin { color: #ffe29a; }
+:root[data-theme="dark"][data-weather="rain"] .poster .sign {
+  color: var(--ink);
+  text-shadow: 3px 4px 0 var(--edge);
+}
+:root[data-theme="dark"][data-weather="rain"] .poster .sign2 {
+  color: var(--rain-light);
+  text-shadow: 2px 3px 0 var(--edge);
+}
+:root[data-theme="dark"][data-weather="rain"] .poster :is(.tagline,.foot-note),
+:root[data-theme="dark"][data-weather="rain"] .poster :is(.tagline,.foot-note) .ko {
+  color: var(--ink2);
+}
+
+/* Legacy red captions were designed for cream backgrounds. */
+:root[data-theme="dark"][data-weather="rain"] :is(
+  .h-sign .ko, .tile:not(.duo,.done) .dish .ko, .bigbtn.cream .ko, .foot .ko,
+  .ic-opt:not(.on) span, .who-b .ko, .lv-text b, .lv-keys .kh .ko, .lv-pack .kh .ko,
+  .pop .pchip i, .field a, .note a, .panel a
+) { color: var(--rain-light); }
+:root[data-theme="dark"][data-weather="rain"] .tile:not(.done) .dot svg { stroke: var(--rain-light); }
+:root[data-theme="dark"][data-weather="rain"] #pcLegend [lang="ko"] { color: var(--rain-light); }
+:root[data-theme="dark"][data-weather="rain"] .h-sign .rule { background: #7197b0; }
+:root[data-theme="dark"][data-weather="rain"] :is(.field,.wk-dialog) :is(input,textarea,select):focus {
+  border-color: var(--rain-light);
+}
+:root[data-theme="dark"][data-weather="rain"] .field :is(input,textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}

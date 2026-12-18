@@ -1,0 +1,43 @@
+/* Lessons live in their own document. The old, injected dark theme uses
+   !important on surfaces. Preserve its correct and incorrect answer states. */
+:root[data-theme="dark"][data-weather="rain"] {
+  color-scheme: dark;
+  --bg: #203446;
+  --card: #293f52;
+  --paper: #293f52;
+  --ink: #f3f9ff;
+  --muted: #bfd2e1;
+  --line: #59758a;
+  --focus: #a8e4ff;
+}
+:root[data-theme="dark"][data-weather="rain"] body {
+  background: linear-gradient(#304d63, var(--bg) 70vh) var(--bg) no-repeat !important;
+}
+:root[data-theme="dark"][data-weather="rain"] .topbar {
+  background: #203446;
+  border-color: #6a96b2;
+}
+:root[data-theme="dark"][data-weather="rain"] :is(.kbg i,.kdeco) { color: var(--muted); }
+:root[data-theme="dark"][data-weather="rain"] :is(
+  .resumebox,.study-block,.gate,.analysis,.nostore,.qcheck,.assoc,.expl,.story,
+  .etym,.funny,.famous,.defbox,.confuse,.inexp,.theses,.quote,.who,.pronnote,
+  .chip.c0,.chip.c1,.chip.c2,.chip.lvl,.progressbar
+) {
+  background: var(--card) !important;
+  border-color: var(--line) !important;
+}
+:root[data-theme="dark"][data-weather="rain"] .quote { border-left-color: var(--focus) !important; }
+:root[data-theme="dark"][data-weather="rain"] :is(
+  .qch:not(.open),.topt:not(.ok,.bad),.lbtn,.btn.secondary,.ibtn.next,
+  .dictbox input,.inrow input:not(.okk,.badd),.dictdrop,.mpill,.gpill
+) {
+  background: #334e63 !important;
+  border-color: var(--line) !important;
+}
+:root[data-theme="dark"][data-weather="rain"] :is(.dictitem:hover,.topt:not(.ok,.bad):active,.lbtn:active) {
+  background: #42637c !important;
+}
+:root[data-theme="dark"][data-weather="rain"] input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}

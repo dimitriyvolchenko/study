@@ -3,7 +3,7 @@
 }
 #allBox .wk-sudak [data-export-pdf] .wk-icon { color:#ffd443; }
 #sudak-pdf { height:min(87vh,742px); height:min(91dvh,742px); }
-#sudak-pdf [hidden] { display:none; }
+#sudak-pdf [hidden], #sudak-pdf .pdf-tools button[hidden] { display:none; }
 #sudak-pdf .wk-pair { gap:1px; }
 #sudak-pdf :is(header p,summary,.pdf-angle) > .wk-pair {
   flex-direction:row; align-items:baseline; gap:7px; flex-wrap:wrap;
@@ -50,14 +50,21 @@
   #sudak-pdf .wk-body { padding:8px; }
 }
 @media (min-height:700px) {
-  #sudak-pdf .pdf-preview { position:sticky; top:0; z-index:1; }
+  #sudak-pdf:not(.pdf-portrait) .pdf-preview { position:sticky; top:0; z-index:1; }
+}
+#sudak-pdf.pdf-portrait .pdf-preview { background:#201f1e; }
+#sudak-pdf.pdf-portrait canvas {
+  width:auto; height:auto; max-width:100%; margin:auto;
+  max-height:min(42vh,350px);
+  /* Keep the orientation control in view on short portrait screens. */
+  max-height:clamp(140px,calc(91dvh - 326px),min(42dvh,350px));
 }
 @media (max-height:470px) {
   #sudak-pdf { width:min(96vw,860px); height:94dvh; }
   #sudak-pdf > header, #sudak-pdf footer { padding:3px 12px; }
   #sudak-pdf header p { display:none; }
   #sudak-pdf .wk-body { padding:6px; }
-  #sudak-pdf canvas { max-height:calc(94dvh - 202px); object-fit:contain; }
+  #sudak-pdf canvas, #sudak-pdf.pdf-portrait canvas { max-height:max(90px,calc(94dvh - 202px)); object-fit:contain; }
 }
 @media (max-height:470px) and (min-width:520px) {
   #sudak-pdf .wk-body { display:grid; grid-template-columns:1.1fr 1fr; align-items:start; gap:10px; }

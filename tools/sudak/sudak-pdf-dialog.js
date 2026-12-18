@@ -14,7 +14,7 @@
     const result={...defaults};
     try {
       const saved=JSON.parse(localStorage.getItem(pref));
-      if (['auto','left','right'].includes(saved?.angle)) result.angle=saved.angle;
+      if (['auto','left','right','portrait'].includes(saved?.angle)) result.angle=saved.angle;
       for (const [field,,,lo,hi] of controls) {
         if (Number.isInteger(saved?.[field]) && saved[field]>=lo && saved[field]<=hi) result[field]=saved[field];
       }
@@ -50,7 +50,6 @@
     const config=readSettings();
     let current=0, url='', file;
     const total=cards.length;
-    const name='Sudak_'+date+'_iPhone5.pdf';
     dlg.querySelector('header p').innerHTML=pair(date+' · '+total+(total===1?' card':' cards'),'카드 '+total+'장');
     body.innerHTML='<div class="pdf-preview"><canvas width="1136" height="640" role="img"></canvas>'+
       '<div class="pdf-tools"><button type="button" data-pdf-prev aria-label="Previous card">'+icon('left')+'</button>'+
@@ -59,7 +58,8 @@
       '<div class="pdf-config"><label class="pdf-angle">'+pair('iPhone 5 orientation','화면 방향')+
       '<select data-pdf-angle><option value="right">Home right · 홈 버튼 오른쪽</option>'+
       '<option value="left">Home left · 홈 버튼 왼쪽</option>'+
-      '<option value="auto">Landscape · 가로 모드</option></select></label>'+
+      '<option value="auto">Landscape · 가로 모드</option>'+
+      '<option value="portrait">Portrait · 세로 모드</option></select></label>'+
       '<p class="pdf-tip"></p>'+
       '<details class="pdf-fit"><summary>'+pair('Adjust frame','프레임 조정')+'</summary>'+
       controls.map(([key,en,ko,min,max])=>'<label>'+pair(en,ko)+'<input data-pdf-'+key+
@@ -92,7 +92,13 @@
     }
     function settings() {
       forget();
-      body.querySelector('.pdf-tip').innerHTML=config.angle==='auto'
+      const upright=config.angle==='portrait';
+      dlg.classList.toggle('pdf-portrait',upright);
+      guide.hidden=body.querySelector('.pdf-fit').hidden=upright;
+      body.querySelector('.pdf-tip').innerHTML=upright
+        ?pair('Stand the iPhone upright with Home at the bottom. Fit one page to the screen.',
+              '홈 버튼이 아래로 오도록 세우고 한 페이지를 화면에 맞추세요.')
+        :config.angle==='auto'
         ?pair('Turn off rotation lock. View one full page in landscape.','회전 잠금을 끄고 가로로 한 페이지씩 보세요.')
         :pair('Lock the screen in portrait. Turn the phone sideways and fit one page to the screen.',
               '세로 방향을 잠그고 휴대폰을 옆으로 돌려 한 페이지를 화면에 맞추세요.');
@@ -122,6 +128,7 @@
           return true;
         });
         if (!blob || !dlg.isConnected) return;
+        const name='Sudak_'+date+'_iPhone5'+(config.angle==='portrait'?'_Portrait':'')+'.pdf';
         url=URL.createObjectURL(blob);
         save.href=url;save.download=name;
         save.hidden=false;create.hidden=true;

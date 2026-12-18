@@ -7,6 +7,7 @@ from .weekly_navigation import embed_navigation
 from .sudak_motion import embed_motion
 from .menu_shell import embed_menu
 from .account_menu import embed_accounts
+from .toolbar import embed_toolbar
 
 SOURCE = Path(__file__).resolve().parent
 SCRIPTS = ("sudak-answer-input.js", "sudak-crossword-engine.js", "sudak-glass.js", "sudak-crossword.js",
@@ -16,7 +17,8 @@ SCRIPTS = ("sudak-answer-input.js", "sudak-crossword-engine.js", "sudak-glass.js
            "sudak-badge.js")
 STYLES = ("sudak-glass.css", "sudak-crossword.css", "sudak-expertology.css", "sudak-widgets.css",
           "weekly-navigation.css", "weekly-packs.css", "weekly-checking.css", "weekly-habits.css",
-          "sudak-motion.css", "study-menu.css", "study-lessons.css", "sudak-badge.css", "sudak-pdf.css")
+          "sudak-motion.css", "study-menu.css", "study-lessons.css", "sudak-badge.css", "sudak-pdf.css",
+          "toolbar.css", "rain.css")
 
 
 def embed_block(html, content, start, end, anchor):
@@ -70,6 +72,7 @@ def embed_sudak(html):
     html = embed_motion(html)
     html = embed_menu(html)
     html = embed_accounts(html)
+    html = embed_toolbar(html)
     menu = (SOURCE / "study-menu.js").read_text(encoding="utf-8").strip()
     if "</script" in menu.lower():
         raise ValueError("Unsafe closing tag in menu source")
@@ -88,8 +91,8 @@ def embed_sudak(html):
                       "v032-rocket-dates-2026-12-14", "v033-shared-grades-2026-12-14",
                       "v034-shared-grades-2026-12-14", "v035-learnt-badges-2026-12-14",
                       "v036-weekday-colors-2026-12-14", "v037-sudak-pdf-2026-12-16",
-                      "v038-packs-progress-2026-12-16"):
-        html = html.replace(old_build, "v039-packs-checking-2026-12-16")
+                      "v038-packs-progress-2026-12-16", "v039-packs-checking-2026-12-16"):
+        html = html.replace(old_build, "v040-portrait-rain-2026-12-18")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
@@ -107,8 +110,9 @@ def embed_sudak(html):
                       "Study v035 · Learnt & Badges · 14.12.2026",
                       "Study v036 · Weekday Colors · 14.12.2026",
                       "Study v037 · Sudak PDF · 16.12.2026",
-                      "Study v038 · Packs Progress · 16.12.2026"):
-        html = html.replace(old_label, "Study v039 · Packs Checking · 16.12.2026")
+                      "Study v038 · Packs Progress · 16.12.2026",
+                      "Study v039 · Packs Checking · 16.12.2026"):
+        html = html.replace(old_label, "Study v040 · Portrait & Rain · 18.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

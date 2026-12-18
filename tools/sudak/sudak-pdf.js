@@ -1,4 +1,4 @@
-/* Sudak on the iPhone 5 stand. Coordinates are in landscape LCD pixels.
+/* Sudak on the iPhone 5 stand. Coordinates are in native LCD pixels.
    The same draw pass feeds the preview and the offline PDF writer. */
 (() => {
   'use strict';
@@ -161,14 +161,76 @@
       }
     }
   }
+  // Upright phone: keep the bottom clear of the stand and read straight
+  // down the screen. The landscape aperture and its side columns do not fit.
+  function portrait(ctx,card,index,total) {
+    const width=ctx.canvas.width, inset=40, lineWidth=width-2*inset;
+    const start=136, space=792, gap=68;
+    const details=card.details.map(clean).filter(Boolean);
+    function paragraph(text,size,bold,limit) {
+      const step=Math.ceil(size*(bold?1.18:1.28)), lines=[];
+      ctx.font=font(size,bold?700:500);
+      while (text) {
+        if ((lines.length+1)*step>limit) return null;
+        const line=nextLine(ctx,text,lineWidth,size<=28);
+        if (!line) return null;
+        const cut=line.length<text.length && text[line.length]!==' ';
+        lines.push(cut?line+'‐':line);
+        text=text.slice(line.length).trimStart();
+      }
+      return {lines,step,height:lines.length*step,size,bold};
+    }
+    const heading=largest(96,px=>paragraph(clean(card.term),px,true,details.length?280:space));
+    const body=largest(50,px=>{
+      const paragraphs=[], between=Math.round(px*.52);
+      let height=0;
+      for (const part of details) {
+        const first=!paragraphs.length;
+        const bold=first && details.length>1 && part.length<=64;
+        if (!first) height+=between;
+        const p=paragraph(part,bold?Math.round(px*1.16):px,bold,space-heading.height-gap-height);
+        if (!p) return null;
+        paragraphs.push({...p,offset:height});
+        height+=p.height;
+      }
+      return {paragraphs,height};
+    });
+    const y=start+(space-heading.height-(details.length?gap+body.height:0))/2;
+    function render(p,top,center) {
+      ctx.font=font(p.size,p.bold?700:500);
+      ctx.fillStyle=p.bold?'#fff':'#e1e1e1';
+      ctx.textAlign=center?'center':'left';
+      p.lines.forEach((line,i)=>ctx.fillText(line,center?width/2:inset,top+(i+.5)*p.step,lineWidth));
+    }
+    render(heading,y,true);
+    if (details.length) {
+      ctx.fillStyle='#757575';
+      ctx.fillRect(width/2-44,Math.round(y+heading.height+gap/2),88,3);
+      for (const p of body.paragraphs) {
+        render(p,y+heading.height+gap+p.offset,p.lines.length<=3);
+      }
+    }
+    ctx.font=font(26,600);
+    ctx.fillStyle='#aaa';
+    ctx.textAlign='left';
+    ctx.fillText(card.code,inset,64,width/2);
+    ctx.textAlign='right';
+    ctx.fillText((index+1)+' / '+total,width-inset,64,width/3);
+  }
   function draw(canvas,card,index,total,config,guide=false) {
-    if (canvas.width!==W) canvas.width=W;
-    if (canvas.height!==H) canvas.height=H;
+    const upright=config.angle==='portrait';
+    const width=upright?H:W, height=upright?W:H;
+    if (canvas.width!==width) canvas.width=width;
+    if (canvas.height!==height) canvas.height=height;
     const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true});
-    const g=geometry(config);
     ctx.fillStyle='#000';
-    ctx.fillRect(0,0,W,H);
+    ctx.fillRect(0,0,width,height);
     ctx.textBaseline='middle';
+    if (upright) {
+      portrait(ctx,card,index,total);
+      return ctx;
+    }
+    const g=geometry(config);
     title(ctx,card.term,g.key);
     explanation(ctx,card.details,g);
     ctx.fillStyle='#aaa';
@@ -196,8 +258,9 @@
   // PDF 1.4, one lossless greyscale image per page. Baking the glyphs into
   // the image preserves Bashkir and IPA even on older viewers without fonts.
   async function pixels(ctx) {
-    const rgba=ctx.getImageData(0,0,W,H).data;
-    const grey=new Uint8Array(W*H);
+    const {width,height}=ctx.canvas;
+    const rgba=ctx.getImageData(0,0,width,height).data;
+    const grey=new Uint8Array(width*height);
     for (let i=0;i<grey.length;i++) grey[i]=rgba[i*4+1];
     if (typeof CompressionStream==='function') {
       // Offline WebKit may try to load a Blob stream via the network process.
@@ -233,7 +296,8 @@
     // Home on the right means the handset itself turns counterclockwise.
     // Turn the contents clockwise inside a portrait page for rotation lock.
     const transform={
-      right:'0 -568 320 0 0 568',left:'0 568 -320 0 320 0',auto:'568 0 0 320 0 0'
+      right:'0 -568 320 0 0 568',left:'0 568 -320 0 320 0',
+      auto:'568 0 0 320 0 0',portrait:'320 0 0 568 0 0'
     }[config.angle];
     const page=config.angle==='auto'?'568 320':'320 568';
     const chunks=[], offsets=[0], encoder=new TextEncoder();
@@ -262,7 +326,7 @@
         begin(id+1);
         write('<< /Length '+op.length+' >>\nstream\n'+op+'endstream\nendobj\n');
         begin(id+2);
-        write('<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter '+filter+' /Length '+data.length+' >>\nstream\n');
+        write('<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter '+filter+' /Length '+data.length+' >>\nstream\n');
         write(data);write('\nendstream\nendobj\n');
         if (i%3===0) await new Promise(resolve=>setTimeout(resolve,0));
       }
