@@ -1,6 +1,6 @@
-STUDY v040 · PORTRAIT & RAIN · 18 DECEMBER 2026
+STUDY v041 · MENU & REVIEW · 24 DECEMBER 2026
 
 The release manifest lists the SHA-256 digest of each app, course and supporting
 file in the flat archive. The HTML and service worker
-identify this release as v040-portrait-rain-2026-12-18. The worker uses a new offline
+identify this release as v041-menu-review-2026-12-24. The worker uses a new offline
 cache for this revision. Profile progress is stored separately.

@@ -1,4 +1,4 @@
-STUDY v040 · PORTRAIT & RAIN · 18 DECEMBER 2026
+STUDY v041 · MENU & REVIEW · 24 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -16,7 +16,7 @@ the screen. Hold it for two seconds and release to unlock.
 MENU, SUDAK, PACKS AND CLOUD
 The default order after updating is Sudak, Packs, Menu, Cloud. To rearrange them in Cloud, drag a handle
 under Bottom menu order or tap an arrow. Releasing the handle saves the new order for this profile.
-Tap the rocket beside a lesson in Menu to see its scheduled weekdays.
+Tap the rocket beside a lesson in Menu to manage its dates in Packs.
 Choose date schedules the first session. Change date opens the calendar.
 Use Add date for another session. Tap Remove from Packs to cancel today's
 and future dates for this lesson. Past records and study levels are kept.
@@ -27,8 +27,11 @@ Menu, Sudak and Packs share Read, Review, Learn and Got it. Hold Clear for two
 seconds to reset a level. For conflicting old marks the newest change wins.
 Got it moves a lesson to the end of its own group in Menu. Clear or lower
 the grade to return the lesson to its original place among unfinished ones.
-Only a complete group moves to Learnt. All five lessons must reach Got it,
-or all remaining lessons in a shorter final group.
+Review all has its own level buttons. Your quiz answers and score stay separate.
+Mark all five lessons and Review all as Got it to move the group to Learnt.
+For a shorter group, mark each available lesson and Review all.
+Older groups keep their lesson marks and return to Menu until you mark Review all.
+Lowering or clearing any one of these levels returns the group to Menu.
 Find Learnt at the end of the course, below your active blocks. Expand it to
 see the original cards and all their controls. Tap Restore below the review
 button to return the block to its usual place with every mark intact.
@@ -75,11 +78,14 @@ Open a day and tap Add lessons to open the catalogue. On a filled day this
 button is below the lessons. Tap a day heading to open the day from the week.
 
 WEEKDAY COLORS
-Menu shows the weekday and calendar date for every assignment until you
-move or remove it. Past dates stay grey. If all dates are past, the entire
-lesson turns grey. Scheduling it again sets the frame to the next date's
-color and leaves earlier dates grey. The same colors mark the day cards and both
-weekday strips in Packs. Monday is white, Tuesday navy, Wednesday yellow,
+Menu shows dates from the current Monday through Sunday. Past days are grey.
+The lesson turns grey when its last date this week has passed. An unfinished
+lesson last scheduled before this week shows “needed learning last week” in
+grey until you mark it Got it or reschedule it. Lessons with no dates have
+a red frame and the label “unscheduled”. A future assignment outside the
+current week keeps the rocket active. See the full history and plan in Packs.
+The same colors mark day cards and both weekday strips in Packs.
+Monday is white, Tuesday navy, Wednesday yellow,
 Thursday graphite, Friday burgundy, Saturday green and Sunday sand.
 
 MOVING ONE LESSON
@@ -189,6 +195,8 @@ are used alongside the flat files. Family progress files are excluded.
 FILES_SHA256.json lists the release checksums.
 
 COURSES
+Dad > Menu > English includes five new lessons, DEG06–DEG10. Practise 25 words
+on expeditions, achievement, debate, forensic traces and evidence.
 The flat package manifest includes the French and family courses and both
 expertology projects currently registered in the repository. The original project
 imports STUDY_Pooh_Expertology_FULL.project.json and SE2001_ALL_21_PACKS_ONE_IMPORT.json
