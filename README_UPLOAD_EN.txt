@@ -1,4 +1,4 @@
-STUDY v042 · NEW LESSONS · 24 DECEMBER 2026
+STUDY v043 · SPOTLIGHT · 24 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -7,15 +7,30 @@ and progress keys. Open the updated app online once before using it without a co
 
 TOOLBAR AND THEMES
 The red header extends behind the status area. The row below it contains
-Back, the Study home button, light/dark, Rain, marks, Hard save and Freeze.
-Tap the cloud to use the blue-grey rain theme. Tap it again to restore your
-last setting. Cloud > Appearance offers Auto, Light, Dark and Rain.
+Back, the Study home button, Theme, marks, Hard save and Freeze.
+Tap the theme icon in the header or in a lesson to choose Light, Rain, Dark,
+Night (black) or Dusk (dark grey). Choose Auto in Cloud > Appearance to
+follow the device setting.
 Tap the disk to save and verify progress. Tap the snowflake to freeze
 the screen. Hold it for two seconds and release to unlock.
 
 MENU, SUDAK, PACKS AND CLOUD
 The default order after updating is Sudak, Packs, Menu, Cloud. To rearrange them in Cloud, drag a handle
 under Bottom menu order or tap an arrow. Releasing the handle saves the new order for this profile.
+
+ARRANGE MENU
+Dad's first row pairs English with Philosophers. French and Bashkir follow.
+Hold Arrange Menu under the traffic lights for five seconds. Choose a position
+or use the arrows. Tap Apply to save for this profile, or Reset then Apply
+to restore the default order. This changes only the placement of sections.
+
+SPOTLIGHT
+Scissors and a dashed line separate adjacent blocks. Hold Spotlight for
+five seconds to highlight a block and dim the rest of the section. Hold
+the same button to switch it off or hold another to move the highlight.
+Each section remembers its own selection. You can also highlight a block
+while previewing new lessons. That preview lasts until you close the list.
+
 NEW LESSONS
 Open a section in Menu. Hold 새 수업 (New lessons) for five seconds.
 The number shows how many new blocks are available. Tap the blue paper plane
@@ -210,8 +225,9 @@ are used alongside the flat files. Family progress files are excluded.
 FILES_SHA256.json lists the release checksums.
 
 COURSES
-Dad > Menu > English includes five new lessons, DEG06–DEG10. Practise 25 words
-on expeditions, achievement, debate, forensic traces and evidence.
+Dad > Menu > English > 새 수업 has a new block of three lessons, DEG11–DEG13.
+Practise 15 words in Questioned documents, Weighing an expert opinion and
+Ingenuity in action. Review all covers the three lessons together.
 The flat package manifest includes the French and family courses and both
 expertology projects currently registered in the repository. The original project
 imports STUDY_Pooh_Expertology_FULL.project.json and SE2001_ALL_21_PACKS_ONE_IMPORT.json
