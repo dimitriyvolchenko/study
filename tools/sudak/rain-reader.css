@@ -9,16 +9,31 @@
   --muted: #bfd2e1;
   --line: #59758a;
   --focus: #a8e4ff;
+  --field: #334e63;
+  --hover: #42637c;
+  --surface: linear-gradient(#304d63, var(--bg) 70vh) var(--bg) no-repeat;
 }
-:root[data-theme="dark"][data-weather="rain"] body {
-  background: linear-gradient(#304d63, var(--bg) 70vh) var(--bg) no-repeat !important;
+:root[data-theme="dark"][data-weather="night"] {
+  color-scheme: dark;
+  --bg:#000; --paper:#101114; --card:#101114; --field:#1d1e22;
+  --ink:#ececf2; --muted:#b3b5c3; --focus:#c7cdff;
+  --line:#39393f; --hover:#313340;
 }
-:root[data-theme="dark"][data-weather="rain"] .topbar {
-  background: #203446;
-  border-color: #6a96b2;
+:root[data-theme="dark"][data-weather="dusk"] {
+  color-scheme: dark;
+  --bg:#33343b; --paper:#41434c; --card:#41434c; --field:#51535d;
+  --ink:#fff8f1; --muted:#d0ccd0; --focus:#ffccaa;
+  --line:#6c6d76; --hover:#656570;
 }
-:root[data-theme="dark"][data-weather="rain"] :is(.kbg i,.kdeco) { color: var(--muted); }
-:root[data-theme="dark"][data-weather="rain"] :is(
+:root[data-theme="dark"][data-weather] body {
+  background: var(--surface, var(--bg)) !important;
+}
+:root[data-theme="dark"][data-weather] .topbar {
+  background: var(--bg);
+  border-color: var(--line);
+}
+:root[data-theme="dark"][data-weather] :is(.kbg i,.kdeco) { color: var(--muted); }
+:root[data-theme="dark"][data-weather] :is(
   .resumebox,.study-block,.gate,.analysis,.nostore,.qcheck,.assoc,.expl,.story,
   .etym,.funny,.famous,.defbox,.confuse,.inexp,.theses,.quote,.who,.pronnote,
   .chip.c0,.chip.c1,.chip.c2,.chip.lvl,.progressbar
@@ -26,18 +41,18 @@
   background: var(--card) !important;
   border-color: var(--line) !important;
 }
-:root[data-theme="dark"][data-weather="rain"] .quote { border-left-color: var(--focus) !important; }
-:root[data-theme="dark"][data-weather="rain"] :is(
+:root[data-theme="dark"][data-weather] .quote { border-left-color: var(--focus) !important; }
+:root[data-theme="dark"][data-weather] :is(
   .qch:not(.open),.topt:not(.ok,.bad),.lbtn,.btn.secondary,.ibtn.next,
   .dictbox input,.inrow input:not(.okk,.badd),.dictdrop,.mpill,.gpill
 ) {
-  background: #334e63 !important;
+  background: var(--field) !important;
   border-color: var(--line) !important;
 }
-:root[data-theme="dark"][data-weather="rain"] :is(.dictitem:hover,.topt:not(.ok,.bad):active,.lbtn:active) {
-  background: #42637c !important;
+:root[data-theme="dark"][data-weather] :is(.dictitem:hover,.topt:not(.ok,.bad):active,.lbtn:active) {
+  background: var(--hover) !important;
 }
-:root[data-theme="dark"][data-weather="rain"] input:focus {
+:root[data-theme="dark"][data-weather] input:focus {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }

@@ -13,7 +13,7 @@
 #studyNewButton::after { background:#2590d7; }
 #studyNewButton.sg-holding::after { transition-duration:5s; }
 #studyNewButton.sg-holding { background:var(--paper2); }
-#studyNewButton:focus-visible, #studyNewShelf button:focus-visible {
+#studyNewButton:focus-visible, #studyNewShelf [data-send-block]:focus-visible {
   outline:3px solid #349fe8; outline-offset:3px;
 }
 #v7Dialog:has(#studyNewShelf) {
@@ -35,13 +35,13 @@
 }
 #studyNewShelf header b { font:800 14px/1.2 var(--brand); }
 #studyNewShelf header small { display:block; font-size:13px; margin-top:3px; color:var(--ink2); }
-#studyNewShelf button {
+#studyNewShelf [data-send-block] {
   display:grid; place-items:center; width:48px; height:48px; flex:none;
   background:linear-gradient(155deg,#3ebdf4,#0675c4); border:2px solid var(--edge);
   box-shadow:0 2px 0 var(--edge), inset 0 1px 0 #ffffff66; border-radius:50%; touch-action:manipulation;
 }
-#studyNewShelf button svg { width:29px; height:29px; margin-right:2px; pointer-events:none; }
-#studyNewShelf button:active { transform:translateY(2px); box-shadow:none; }
+#studyNewShelf [data-send-block] svg { width:29px; height:29px; margin-right:2px; pointer-events:none; }
+#studyNewShelf [data-send-block]:active { transform:translateY(2px); box-shadow:none; }
 #studyNewShelf ol { list-style:none; padding:0; margin:0; }
 #studyNewShelf li { padding:11px 12px; }
 #studyNewShelf li + li { border-top:1px solid var(--line); }

@@ -1,47 +1,128 @@
-// Rain is a per-profile layer. Turning it off restores the previous choice,
-// including the automatic system appearance, even after a restart.
+// Keep the existing per-profile Auto and Rain preferences. The two new
+// palettes share dark-mode semantics with every embedded lesson template.
+function studyAppearance(){
+  return state.rain ? 'rain' : state.theme || 'auto';
+}
 function isDark(){
-  return !!state.rain || state.theme === 'dark' || (state.theme === 'auto' && systemDark());
+  var theme = studyAppearance();
+  return theme === 'auto' ? systemDark() : theme !== 'light';
 }
 function applyStudyPalette(doc, theme){
   var root = doc.documentElement;
-  if(state.rain){
-    root.setAttribute('data-theme','dark');
-    root.setAttribute('data-weather','rain');
-    if(doc !== document && doc.head && !doc.getElementById('study-rain-reader')){
+  var weather = state.rain ? 'rain' : theme;
+  if (['rain','night','dusk'].includes(weather)) {
+    root.dataset.theme = 'dark';
+    root.dataset.weather = weather;
+    if (doc !== document && doc.head && !doc.getElementById('study-weather-reader')) {
       var style = doc.createElement('style');
-      style.id = 'study-rain-reader';
+      style.id = 'study-weather-reader';
       style.textContent = __RAIN_READER_CSS__;
       doc.head.appendChild(style);
     }
-  }else{
+  } else {
     root.removeAttribute('data-weather');
-    if(theme === 'auto') root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme',theme);
+    if (theme === 'auto') root.removeAttribute('data-theme');
+    else root.dataset.theme = theme;
   }
 }
-function applyTheme(){
-  var base = state.theme || 'auto', selected = state.rain ? 'rain' : base;
-  applyStudyPalette(document, base);
-  var theme = document.getElementById('themeBtn'), rain = document.getElementById('rainBtn');
-  var dark = isDark();
-  document.getElementById('themeIcon').innerHTML = dark ? SUN : MOON;
-  theme.title = dark ? 'Switch to light · 라이트' : 'Switch to dark · 다크';
-  theme.setAttribute('aria-label',theme.title);
-  rain.setAttribute('aria-pressed', String(!!state.rain));
-  rain.title = state.rain ? 'Restore previous theme · 이전 테마' : 'Rain · 비';
-  Array.prototype.forEach.call(document.querySelectorAll('#themeSeg button'), function(b){
-    var on = b.getAttribute('data-th') === selected;
-    b.classList.toggle('on',on);
-    b.setAttribute('aria-pressed',String(on));
+function dockStudyTheme(host){
+  var button = document.getElementById('themeBtn');
+  if (host && button.parentNode !== host) {
+    host.insertBefore(button, host.querySelector('#ringBtn,.v10-hard-save,#studyFreezeButton'));
+  }
+}
+var studyThemePicker = (function(){
+  const button = document.getElementById('themeBtn');
+  const controls = Array.from(document.querySelectorAll('#themeSeg button'));
+  const layer = document.createElement('div'), menu = document.createElement('div');
+  layer.id = 'themeLayer';
+  layer.hidden = true;
+  menu.id = 'themeMenu';
+  menu.setAttribute('role','menu');
+  menu.setAttribute('aria-label','Theme · 테마');
+  layer.append(menu);
+  document.body.append(layer);
+  button.type = 'button';
+  button.setAttribute('aria-controls',menu.id);
+  button.setAttribute('aria-haspopup','menu');
+  button.setAttribute('aria-expanded','false');
+  const choices = controls.filter(b=>b.dataset.th !== 'auto').map(control=>{
+    const item = control.cloneNode(true);
+    item.tabIndex = -1;
+    item.setAttribute('role','menuitemradio');
+    item.onclick = () => { close(true); setTheme(item.dataset.th); };
+    menu.append(item);
+    return item;
   });
+  function close(restore){
+    if (layer.hidden) return;
+    layer.hidden = true;
+    button.setAttribute('aria-expanded','false');
+    if (restore) button.focus({preventScroll:true});
+  }
+  function position(){
+    if (layer.hidden) return;
+    const rect = button.getBoundingClientRect();
+    const top = rect.bottom + 5;
+    const left = Math.max(10,Math.min(rect.right - menu.offsetWidth + 34, layer.clientWidth - menu.offsetWidth - 10));
+    menu.style.top = top + 'px';
+    menu.style.left = left + 'px';
+    menu.style.maxHeight = 'calc(100% - ' + (top + 12) + 'px - env(safe-area-inset-bottom, 0px))';
+  }
+  function open(){
+    layer.hidden = false;
+    button.setAttribute('aria-expanded','true');
+    position();
+    (menu.querySelector('[aria-checked=true]') || choices[0]).focus({preventScroll:true});
+    document.activeElement.scrollIntoView({block:'nearest'});
+  }
+  button.onclick = () => layer.hidden ? open() : close(true);
+  button.onkeydown = e => {
+    if (['ArrowDown','ArrowUp'].includes(e.key)) { e.preventDefault(); open(); }
+  };
+  menu.onkeydown = e => {
+    const index = choices.indexOf(document.activeElement);
+    const count = choices.length;
+    const keys = {ArrowDown:(index+1)%count,ArrowUp:(index+count-1)%count,Home:0,End:count-1};
+    if (e.key === 'Tab') { close(true); return; }
+    if (e.key === 'Escape') close(true);
+    else if (Object.prototype.hasOwnProperty.call(keys,e.key)) choices[keys[e.key]].focus();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  layer.onclick = e => { if (e.target === layer) close(true); };
+  window.addEventListener('resize',position);
+  window.addEventListener('hashchange',()=>close(false));
+  window.addEventListener('pagehide',()=>close(false));
+  return selected => {
+    const effective = selected === 'auto' ? (isDark() ? 'dark' : 'light') : selected;
+    const current = choices.find(b=>b.dataset.th === effective) || choices[0];
+    document.getElementById('themeIcon').innerHTML = current.querySelector('svg').innerHTML;
+    button.title = 'Theme · ' + current.dataset.name + ' · 테마';
+    button.setAttribute('aria-label', button.title);
+    for (const option of choices) option.setAttribute('aria-checked', String(option === current));
+    for (const control of controls) {
+      const active = control.dataset.th === selected;
+      control.classList.toggle('on',active);
+      control.setAttribute('aria-pressed',String(active));
+    }
+  };
+})();
+function applyTheme(){
+  applyStudyPalette(document, state.theme || 'auto');
+  studyThemePicker(studyAppearance());
+  if (!document.documentElement.matches('.sg-view-open,.sp-open')) {
+    const bar = getComputedStyle(document.documentElement).getPropertyValue('--study-bar');
+    document.querySelector('meta[name="theme-color"]').content = bar.trim() || '#d9342b';
+  }
+  if (document.body.classList.contains('reading')) themeFrame();
 }
 function setTheme(t){
   state.rain = t === 'rain';
-  if(!state.rain) state.theme = t;
+  if (!state.rain) state.theme = t;
   save();
   applyTheme();
-  themeFrame();
 }
 function drawSaveControl(button, busy){
   button.disabled = busy;

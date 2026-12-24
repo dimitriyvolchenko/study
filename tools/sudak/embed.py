@@ -14,11 +14,11 @@ SCRIPTS = ("sudak-answer-input.js", "sudak-crossword-engine.js", "sudak-glass.js
            "sudak-expertology.js", "sudak-widgets.js", "weekly-plan.js", "weekly-export.js",
            "sudak-pdf-cards.js", "sudak-pdf.js", "sudak-pdf-dialog.js",
            "weekly-checking.js", "weekly-packs.js", "weekly-habits.js", "sudak-integration.js", "study-lessons.js",
-           "new-lessons.js", "study-catalogue.js", "sudak-badge.js")
+           "new-lessons.js", "study-catalogue.js", "section-order.js", "spotlight.js", "sudak-badge.js")
 STYLES = ("sudak-glass.css", "sudak-crossword.css", "sudak-expertology.css", "sudak-widgets.css",
           "weekly-navigation.css", "weekly-packs.css", "weekly-checking.css", "weekly-habits.css",
           "sudak-motion.css", "study-menu.css", "study-lessons.css", "sudak-badge.css", "sudak-pdf.css",
-          "toolbar.css", "rain.css", "new-lessons.css")
+          "toolbar.css", "rain.css", "new-lessons.css", "section-order.css", "spotlight.css")
 
 
 def embed_block(html, content, start, end, anchor):
@@ -84,6 +84,24 @@ def embed_sudak(html):
                         "var list=[],total=0,learned=0;\n  StudyShelf.items(sec).forEach(function(it){")
     html = embed_motion(html)
     html = embed_menu(html)
+    # Change only the home grid, leaving the source catalogue and Packs intact.
+    start = html.index("function renderHome(){")
+    stop = html.index("function rowHTML(", start)
+    home = html[start:stop].replace(
+        "var live = SECTIONS.filter(function(s){ return s.live.some(function(x){ return !x.div; }); });",
+        "var live = StudySections.order();"
+    ).replace("esc(StudyMenu.title(s.title))", "esc(StudySections.title(s))")
+    if "var live = StudySections.order();" not in home or "StudySections.title(s)" not in home:
+        raise ValueError("Section order integration missing")
+    html = html[:start] + home + html[stop:]
+    # A partial group in the advanced English package must never absorb the
+    # first lessons of the original course and invalidate its saved reviews.
+    boundary = "if(chunk.length && ((chunk[0].pkg==='dad-ege-advanced') !== (it.pkg==='dad-ege-advanced')))flush();"
+    group_start = "var it=by[row.c];if(!it)return;"
+    html = html.replace(group_start + "if(!chunk.length)firstLabel=label;",
+                        group_start + boundary + "if(!chunk.length)firstLabel=label;")
+    if html.count(boundary) != 1:
+        raise ValueError("Advanced English group boundary missing")
     html = embed_accounts(html)
     html = embed_toolbar(html)
     menu = (SOURCE / "study-menu.js").read_text(encoding="utf-8").strip()
@@ -105,8 +123,9 @@ def embed_sudak(html):
                       "v034-shared-grades-2026-12-14", "v035-learnt-badges-2026-12-14",
                       "v036-weekday-colors-2026-12-14", "v037-sudak-pdf-2026-12-16",
                       "v038-packs-progress-2026-12-16", "v039-packs-checking-2026-12-16",
-                      "v040-portrait-rain-2026-12-18", "v041-menu-review-2026-12-24"):
-        html = html.replace(old_build, "v042-new-lessons-2026-12-24")
+                      "v040-portrait-rain-2026-12-18", "v041-menu-review-2026-12-24",
+                      "v042-new-lessons-2026-12-24"):
+        html = html.replace(old_build, "v043-spotlight-2026-12-24")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
@@ -127,8 +146,9 @@ def embed_sudak(html):
                       "Study v038 · Packs Progress · 16.12.2026",
                       "Study v039 · Packs Checking · 16.12.2026",
                       "Study v040 · Portrait & Rain · 18.12.2026",
-                      "Study v041 · Menu & Review · 24.12.2026"):
-        html = html.replace(old_label, "Study v042 · New Lessons · 24.12.2026")
+                      "Study v041 · Menu & Review · 24.12.2026",
+                      "Study v042 · New Lessons · 24.12.2026"):
+        html = html.replace(old_label, "Study v043 · Spotlight · 24.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

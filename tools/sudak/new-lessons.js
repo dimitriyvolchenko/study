@@ -35,6 +35,7 @@
     v7OpenDialog('New lessons · 새 수업', '<div id="studyNewShelf">' + intro + groups.map(card).join('') + '</div>');
     dialog.querySelector('.v7-dialog').scrollTop = 0;
     const shelf = dialog.querySelector('#studyNewShelf');
+    StudySpotlight.preview(shelf);
     shelf.onclick = event => {
       const button = event.target.closest('[data-send-block]');
       if (!button || dialog.hidden) return;

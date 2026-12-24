@@ -81,3 +81,64 @@
   color: var(--muted);
   opacity: 1;
 }
+
+/* Early twilight keeps a trace of warm light. Night uses pure black with
+   low-luminance card surfaces and no decorative background text. */
+:root[data-weather="dusk"] {
+  --bg:#33343b; --paper:#41434c; --paper2:#51535d;
+  --ink:#fff8f1; --ink2:#eee9e6; --muted:#d0ccd0; --edge:#22232b;
+  --line:#6c6d76; --line2:#585961; --gray:#b7b3b8; --gray-d:#595864;
+  --sky:#9496a7; --sky-d:#545969;
+  --study-bar:#383944; --study-button:#51535e; --study-accent:#ffccaa;
+  --study-sign:linear-gradient(165deg,#515461,#494852 60%,#604f53);
+}
+:root[data-weather="night"] {
+  --bg:#000; --paper:#101114; --paper2:#1d1e22;
+  --ink:#ececf2; --ink2:#d5d6e1; --muted:#b3b5c3; --edge:#050507;
+  --line:#39393f; --line2:#2e2f37; --gray:#9697a1; --gray-d:#393a44;
+  --sky:#626477; --sky-d:#282a34;
+  --study-bar:#000; --study-button:#19191d; --study-accent:#c7cdff;
+  --study-sign:#09090b;
+}
+:root[data-weather="night"] .kbg { display:none; }
+:root[data-weather="dusk"] .kbg i { opacity:.025 !important; }
+:root:is([data-weather="night"],[data-weather="dusk"]) {
+  color-scheme:dark;
+  --shadow:0 2px 0 #0004,0 6px 22px #0003;
+}
+:root:is([data-weather="night"],[data-weather="dusk"]) :is(#nav,#reader .rbar,#tabs) {
+  background:var(--study-bar); border-color:var(--line);
+}
+:root:is([data-weather="night"],[data-weather="dusk"]) :is(#nav .nav-in,#reader .rbar-in) > button:not(#logoBtn) {
+  background-color:var(--study-button); color:var(--ink);
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+:root:is([data-weather="night"],[data-weather="dusk"]) :is(.strip,.banner,.lv-sign,.poster) {
+  background:var(--study-sign); color:var(--ink); border-color:var(--line);
+}
+:root:is([data-weather="night"],[data-weather="dusk"]) :is(.poster,.banner) .band,
+:root:is([data-weather="night"],[data-weather="dusk"]) .lv-sign::before {
+  background:repeating-linear-gradient(90deg,var(--line) 0 12px,var(--paper2) 12px 24px);
+}
+:root:is([data-weather="night"],[data-weather="dusk"]) :is(.strip .it span,.banner p,.lv-sign b,.lv-sign p,.lv-sign small,.poster .tagline,.poster .tagline .ko,.poster .foot-note) {
+  color:var(--ink);
+}
+:root:is([data-weather="night"],[data-weather="dusk"]) :is(.poster .sign,.poster .sign2) {
+  color:var(--ink); text-shadow:3px 3px 0 var(--edge);
+}
+:root:is([data-weather="night"],[data-weather="dusk"]) :is(
+  .banner .ko,.poster .sign2,.tile:not(.duo,.done) .dish .ko,#nav #navSub,.strip .lb,
+  .h-sign .ko,.tile:not(.done) .dot svg,.bigbtn.cream .ko,.foot .ko,#pcLegend [lang=ko],
+  .ic-opt:not(.on) span,.who-b .ko,.lv-text b,.lv-keys .kh .ko,.lv-pack .kh .ko,.tab.on,
+  .pop .pchip i,.field a,.note a,.panel a
+) { color:var(--study-accent); }
+:root:is([data-weather="night"],[data-weather="dusk"]) .tile:not(.done) .dot svg { stroke:currentColor; }
+:root:is([data-weather="night"],[data-weather="dusk"]) #allBox { --sd-accent:var(--study-accent); }
+:root:is([data-weather="night"],[data-weather="dusk"]) .row:not([data-pack-status=learnt]) .nin {
+  background:var(--paper2); color:var(--ink);
+}
+
+:root:is([data-weather="night"],[data-weather="dusk"]) :is(.banner .flag,.poster .plaque) { color:#241a16; }
+:root:is([data-weather="night"],[data-weather="dusk"]) .banner .prog .bar { background:var(--line2); }
+:root:is([data-weather="night"],[data-weather="dusk"]) .lv-sign small .ko { color:var(--study-accent); }
+:root:is([data-weather="night"],[data-weather="dusk"]) #tabs .tab:not(.on) { color:var(--muted); }
