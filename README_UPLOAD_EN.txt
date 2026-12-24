@@ -1,4 +1,4 @@
-STUDY v041 · MENU & REVIEW · 24 DECEMBER 2026
+STUDY v042 · NEW LESSONS · 24 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -16,7 +16,16 @@ the screen. Hold it for two seconds and release to unlock.
 MENU, SUDAK, PACKS AND CLOUD
 The default order after updating is Sudak, Packs, Menu, Cloud. To rearrange them in Cloud, drag a handle
 under Bottom menu order or tap an arrow. Releasing the handle saves the new order for this profile.
-Tap the rocket beside a lesson in Menu to manage its dates in Packs.
+NEW LESSONS
+Open a section in Menu. Hold 새 수업 (New lessons) for five seconds.
+The number shows how many new blocks are available. Tap the blue paper plane
+on a block to send all its lessons and Review all to this section. Sending a
+block keeps it in Menu for this profile, with no dates or marks added.
+On upgrade, blocks with an existing study history or saved work stay in Menu.
+Untouched blocks wait in 새 수업 and appear in the Packs picker after sending.
+
+SCHEDULES
+Tap the rocket beside a lesson or Review all in Menu to manage its dates in Packs.
 Choose date schedules the first session. Change date opens the calendar.
 Use Add date for another session. Tap Remove from Packs to cancel today's
 and future dates for this lesson. Past records and study levels are kept.
@@ -27,17 +36,23 @@ Menu, Sudak and Packs share Read, Review, Learn and Got it. Hold Clear for two
 seconds to reset a level. For conflicting old marks the newest change wins.
 Got it moves a lesson to the end of its own group in Menu. Clear or lower
 the grade to return the lesson to its original place among unfinished ones.
-Review all has its own level buttons. Your quiz answers and score stay separate.
+A Got it card turns grey with a blue frame and a blue “learnt” strip.
+Its dates stay in Packs. Lower its level to see the schedule again.
+Review all has its own rocket, level buttons and date strip. The review moves
+to the top of its beige frame when all the individual lessons reach Got it.
+Schedule it for a separate session in Packs or open it in Sudak. Your quiz
+answers and score stay separate from the level you choose.
 Mark all five lessons and Review all as Got it to move the group to Learnt.
 For a shorter group, mark each available lesson and Review all.
-Older groups keep their lesson marks and return to Menu until you mark Review all.
+The progress bar counts the active lessons and their review cards. A full
+block with five completed lessons and an unmarked review is 5 of 6 complete.
 Lowering or clearing any one of these levels returns the group to Menu.
 Find Learnt at the end of the course, below your active blocks. Expand it to
 see the original cards and all their controls. Tap Restore below the review
 button to return the block to its usual place with every mark intact.
 To file it again, tap Back to Learnt. A new mark resumes automatic filing.
-When a course has fewer than three unfinished lessons, a soft red outline
-and a remaining count in Menu indicate that more material is needed.
+When fewer than three cards remain, Menu displays the number of new blocks
+available. If none are available, the remaining card count has a soft red outline.
 
 SUDAK BADGE
 The app icon counts the distinct lessons in Sudak, including any extra
@@ -79,7 +94,7 @@ button is below the lessons. Tap a day heading to open the day from the week.
 
 WEEKDAY COLORS
 Menu shows dates from the current Monday through Sunday. Past days are grey.
-The lesson turns grey when its last date this week has passed. An unfinished
+An unfinished lesson turns grey when its last date this week has passed. An unfinished
 lesson last scheduled before this week shows “needed learning last week” in
 grey until you mark it Got it or reschedule it. Lessons with no dates have
 a red frame and the label “unscheduled”. A future assignment outside the
