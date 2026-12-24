@@ -79,8 +79,8 @@
   function wCatalog(){
     var rows=[];
     SECTIONS.forEach(function(sec){
-      (sec.live||[]).forEach(function(it){
-        if(!it || it.div || it.guide || !it.c) return;
+      StudyShelf.items(sec).forEach(function(it){
+        if(it.guide || StudyReviews.find(it.c)) return;
         var pk = PACKS[it.c] || [];
         if(pk.length !== 5) return;
         var words = wPackWords(pk);

@@ -16,7 +16,7 @@
   async function prepare() {
     const profile = CURP;
     const pending = new Set();
-    for (const code of selected().keys()) {
+    for (const code of Array.from(selected().keys()).flatMap(StudyReviews.sources)) {
       const pid = PKG_CODE[code];
       if (pid && !PKG_MEM[pid]) pending.add(pid);
     }
@@ -71,10 +71,14 @@
         cards.push({term, details: excerpt && excerpt !== term ? [excerpt] : [], subject, code});
         continue;
       }
-      const raw = PKG_MEM[PKG_CODE[code]]?.[code] || EMBED[code]?.textContent;
-      const words = v10CFG(raw)?.words;
+      const originals = new Map();
+      for (const source of StudyReviews.sources(code)) {
+        const raw = PKG_MEM[PKG_CODE[source]]?.[source] || EMBED[source]?.textContent;
+        originals.set(source,v10CFG(raw)?.words);
+      }
       for (const entry of entries) {
-        const word = words?.[Number(entry.id.slice(entry.id.lastIndexOf(':') + 1))];
+        const id = entry.sourceId || entry.id;
+        const word = originals.get(entry.sourceCode || code)?.[Number(id.slice(id.lastIndexOf(':') + 1))];
         const source = word?.target === entry.target ? word : null;
         cards.push({...wordCard(item, entry, source), subject, code});
       }

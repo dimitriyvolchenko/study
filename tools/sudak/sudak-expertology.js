@@ -181,7 +181,7 @@ function studyExpertReading(sectionId, item) {
   var originalPack = apackHTML;
   apackHTML = function (group, entry) {
     var html = originalPack(group, entry);
-    if (!inExpertology(group.s.id)) return html;
+    if (!inExpertology(group.s.id) || StudyReviews.find(entry.it.c)) return html;
     var holder = document.createElement('div');
     holder.innerHTML = html;
     var card = holder.firstElementChild;

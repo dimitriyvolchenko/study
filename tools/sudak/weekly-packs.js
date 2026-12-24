@@ -602,13 +602,13 @@
     const d = modal('week-catalog',pair(dayName(date)+' · '+stamp(date), ko.stamp(date)+' '+ko.dayName(date)),
       pair('Add lessons to this pack.','이 팩에 수업을 추가하세요.'),opener);
     d.fixed.innerHTML = '<input type="search" aria-label="Find a lesson" placeholder="Title, word or code · 제목, 단어, 코드" autocomplete="off">'+
-      '<select aria-label="Section"><option value="">All sections · 모든 섹션</option>'+SECTIONS.filter(s=>s.live.some(i=>i.c)).map(s =>
+      '<select aria-label="Section"><option value="">All sections · 모든 섹션</option>'+SECTIONS.filter(s=>StudyShelf.items(s).length).map(s =>
         '<option value="'+esc(s.id)+'">'+esc(sectionLabel(s))+'</option>').join('')+'</select>';
     const input = d.fixed.querySelector('input'), select = d.fixed.querySelector('select');
     const update = () => {d.status.innerHTML = totals(codesOn(date));};
     function draw() {
       const q = input.value.toLowerCase().trim();
-      const items = ALL.filter(it => (!select.value || it.sec === select.value) &&
+      const items = StudyShelf.catalogue().filter(it => (!select.value || it.sec === select.value) &&
         (!q || [it.code,it.title,it.desc,it.secTitle,sectionLabel(lessonSection(it))].join(' ').toLowerCase().includes(q)));
       d.body.innerHTML = lessonGroups(items,date,true) ||
         '<p class="wk-info">'+pair('No matches. Try another title.','검색 결과가 없습니다. 다른 제목으로 검색하세요.')+'</p>';

@@ -55,16 +55,22 @@
   background: var(--paper2);
   font-variant-numeric: tabular-nums;
 }
-#secList .study-block { scroll-margin-top: calc(116px + env(safe-area-inset-top)); }
+#secList .study-block {
+  scroll-margin-top: calc(116px + env(safe-area-inset-top));
+  border: 5px solid #e6ca9f;
+  box-shadow: 0 0 0 1.5px var(--edge), 0 3px 0 1px var(--edge);
+}
+#secList .study-block .list { border-radius:0; box-shadow:none; }
+#secList .study-block-head { background:var(--paper2); }
 #secList .sl-block-action {
   display: flex;
-  width: 100%;
+  width: calc(100% - 12px);
   align-items: center;
   justify-content: center;
   gap: 7px;
   min-height: 44px;
   padding: 6px 10px;
-  margin-top: 10px;
+  margin: 12px 6px 8px;
   color: var(--ink);
   background: var(--paper);
   border: 1.5px solid var(--edge);
@@ -112,15 +118,17 @@
 }
 #pcLegend [lang=ko] { grid-column: 2; color: var(--r); font: 500 11px/1.2 var(--ko); }
 #pcLegend b { grid-column: 3; grid-row: 1/3; margin: 0; }
+#secList .v10-review-slot { border-top:0; background:var(--paper); }
+#secList .v10-review-slot .code { min-width:34px; text-align:center; }
+#secList .v10-review-slot .rocket-row-day > small { margin-top:0; }
 #secList .sl-review-hint[hidden] { display: none; }
 #secList .sl-review-hint {
+  margin-top: 12px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--paper);
+  background: var(--paper2);
   color: var(--ink);
   font: 650 13px/1.35 var(--sys);
   text-align: center;
 }
 #secList .sl-review-hint [lang="ko"] { display: block; font-size: 11px; font-weight: 500; }
-#secList .v10-review-slot .btn[data-block-review] { height: auto; padding: 10px 12px; }
-#secList .v10-review-slot .btn[data-block-review] span { flex-shrink: 0; white-space: nowrap; }

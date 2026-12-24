@@ -72,7 +72,7 @@
     const wanted = new Set(v7Plans(date).map(r => r.code));
     if (!wanted.size) return [];
     const codes = [];
-    for (const {code} of ALL) if (wanted.delete(code)) codes.push(code);
+    for (const {code} of StudyShelf.catalogue()) if (wanted.delete(code)) codes.push(code);
     return StudyBoxOrder.ordered(codes, 'sudak', code => code);
   }
   function datesVisible() {
@@ -83,7 +83,7 @@
     return datesVisible().some(date => selected(code, date));
   }
   function reading() {
-    return ALL.filter(it => visible(it.code) && !(PACKS[it.code] || []).length &&
+    return StudyShelf.catalogue().filter(it => visible(it.code) && !(PACKS[it.code] || []).length &&
       !studyExpertReading(it.sec, {c:it.code, guide:it.guide}));
   }
   // Keep legacy pins and exclusions intact for sync. Only real pack dates
@@ -182,8 +182,11 @@
       let status = '';
       if (inMenu) {
         row.classList.remove('v10-rocket-active');
-        if (!last) status = 'unscheduled';
-        else if (last < current[0] && StudyGrades.get(code) !== 'done' &&
+        // A completed card keeps all its dates in Packs. Clearing the mark
+        // immediately reveals the current scheduling state again.
+        if (StudyGrades.get(code) === 'done') status = 'learnt';
+        else if (!last) status = 'unscheduled';
+        else if (last < current[0] &&
                  !(row.classList.contains('guide') && v7Record(code,last)?.mark === 'done')) {
           status = 'overdue';
         }
@@ -191,8 +194,9 @@
       if (status) row.dataset.packStatus = status;
       else delete row.dataset.packStatus;
       const next = dates.find(date => date >= clock);
-      row.toggleAttribute('data-pack-past', status === 'overdue' || (!!inMenu && !!dates.length && !next));
-      if (inMenu && dates.length) row.dataset.weekday = weekday(next || dates.at(-1));
+      const showDates = inMenu && !status && dates.length;
+      row.toggleAttribute('data-pack-past', status === 'overdue' || (showDates && !next));
+      if (showDates) row.dataset.weekday = weekday(next || dates.at(-1));
       else delete row.dataset.weekday;
       const today = v7Record(code,clock);
       let info = row.querySelector('.rocket-row-day');
@@ -218,8 +222,8 @@
       const done = today?.selected && today.done ? '✓ ' : '';
       const label = info.querySelector('small');
       if (status) {
-        label.innerHTML = status === 'overdue'
-          ? pair('needed learning last week','지난주 미완료')
+        label.innerHTML = status === 'learnt' ? pair('learnt','학습 완료')
+          : status === 'overdue' ? pair('needed learning last week','지난주 미완료')
           : pair('unscheduled','일정 미정');
         return;
       }

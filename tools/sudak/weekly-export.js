@@ -73,6 +73,12 @@
   function lesson(code) {
     const item = v7Item(code);
     if (!item) throw new Error('Подраздел ' + code + ' недоступен в этом профиле.');
+    if (item.reviewId) {
+      const sources = StudyReviews.sources(code).map(lesson);
+      return clean({code, section:item.secTitle, title:item.title, description:item.desc,
+        words:sources.flatMap(source=>source.words || []),
+        readings:sources.filter(source=>source.reading).map(source=>source.reading)});
+    }
     const pid = PKG_CODE[code];
     const raw = PKG_MEM[pid]?.[code] || EMBED[code]?.textContent;
     if (pid && !raw) throw new Error('Не удалось загрузить ' + code + '. Открой урок и повтори выгрузку.');
@@ -115,7 +121,7 @@
     const selection = Array.from(new Set(codes));
     // Bundled courses are ready synchronously. A manually installed project can still
     // be in IndexedDB after relaunch. Fetch its authored lessons before serializing.
-    const pending = new Set(selection.map(code => PKG_CODE[code]).filter(id => id && !PKG_MEM[id]));
+    const pending = new Set(selection.flatMap(StudyReviews.sources).map(code => PKG_CODE[code]).filter(id => id && !PKG_MEM[id]));
     if (pending.size) {
       const profile = CURP;
       await Promise.all(Array.from(pending, id => new Promise(resolve => pkgFiles(id, resolve))));

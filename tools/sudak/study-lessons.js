@@ -30,36 +30,41 @@ function studyCanGrade(item) {
     SudakGlass.updateGrade(row, stage);
   }
 
-  // A review is a separate manual grade. Store it with the synced block
-  // preferences, never as an extra vocabulary lesson or a quiz score.
-  function reviewKey(block) {
-    return 'blockReviewGrade:' + block.dataset.block;
+  function registerGrades(block, row, code) {
+    bindGradeRow(row, code, StudyGrades.get(code), stage => StudyGrades.set(code, stage));
+    byCode.set(code, {row, block});
   }
-  function reviewStage(block) {
-    const saved = v7Pref(reviewKey(block), null);
-    return saved?.members === block.dataset.members ? saved.stage : '';
-  }
-  function decorateReview(block) {
+
+  // Keep the original quiz button, including its handler, and the score.
+  // The card itself shares the regular lesson layout and calendar controls.
+  function decorateReview(block, count) {
     const slot = block.querySelector('.v10-review-slot');
     if (!slot) return;
-    const row = document.createElement('div');
+    const code = StudyReviews.code(block.dataset.block);
+    const item = v7Item(code);
+    const template = document.createElement('template');
+    template.innerHTML = rowHTML(item, false);
+    const card = template.content.firstElementChild;
+    card.classList.add('v10-review-slot');
+    card.dataset.reviewCode = code;
+    card.querySelector('.code').textContent = String(count + 1);
+    card.querySelector('.meta b').textContent = 'Review all ' + count + ' subdivisions';
+    card.querySelector('.meta small').replaceWith(slot.querySelector('small'));
+    const check = slot.querySelector('[data-block-review]');
+    check.className = 'open';
+    check.innerHTML = 'Check →<span class="sm-sub" lang="ko">확인</span>';
+    check.setAttribute('aria-label', 'Check all ' + count + ' subdivisions · 전체 복습');
+    card.querySelector('.acts').replaceChildren(check);
+    const row = card.querySelector('.marks');
     row.dataset.reviewGrade = block.dataset.block;
-    for (const stage of [...STATUSES.map(s => s.id), '']) {
-      const button = document.createElement('button');
-      button.dataset.st = stage;
-      row.append(button);
-    }
-    slot.append(row);
     const hint = document.createElement('small');
     hint.className = 'sl-review-hint';
     hint.innerHTML = StudyWeek.pair('Mark Review all as Got it to move this group to Learnt.',
       '전체 복습을 완료로 표시하면 이 블록이 학습 완료로 이동합니다.');
-    slot.append(hint);
-    bindGradeRow(row, 'Review all · ' + block.dataset.block, reviewStage(block), stage => {
-      v7SetPref(reviewKey(block), {members:block.dataset.members, stage});
-      SudakGlass.updateGrade(row, stage);
-      updateLocation(block, row);
-    });
+    row.before(hint);
+    slot.replaceWith(card);
+    bindRows(card);
+    registerGrades(block, row, code);
   }
 
   function decorateGrades(block) {
@@ -73,13 +78,9 @@ function studyCanGrade(item) {
       }
       const code = row.querySelector('[data-code]').dataset.code;
       rows.push({lesson, code});
-      bindGradeRow(row, code, StudyGrades.get(code), stage => StudyGrades.set(code, stage));
-      byCode.set(code, {row, block});
+      registerGrades(block, row, code);
     });
-    // Include instructions and preserve the original order, even after sorting
-    // completed lessons. A changed set of lessons needs its own review.
-    block.dataset.members = rows.map(r => r.lesson.querySelector('[data-open]').dataset.open).join('|');
-    decorateReview(block);
+    decorateReview(block, rows.length);
   }
 
   // An override is valid only for these lessons and this set of grades.
@@ -112,10 +113,16 @@ function studyCanGrade(item) {
       if (current !== lesson) body.insertBefore(lesson, current);
     });
     const lessonsDone = codes.length > 0 && done.length === codes.length;
-    const complete = lessonsDone && reviewStage(block) === 'done';
-    const hint = block.querySelector('.sl-review-hint');
-    if (hint) hint.hidden = !lessonsDone || complete;
-    const stamp = complete && signature(codes) + '|review:' + state.uiPrefs[reviewKey(block)].t;
+    const review = block.querySelector('.v10-review-slot');
+    const reviewCode = review.dataset.reviewCode;
+    const complete = lessonsDone && StudyGrades.get(reviewCode) === 'done';
+    const reviewOnly = lessonsDone && !complete;
+    review.querySelector('.sl-review-hint').hidden = !reviewOnly;
+    // Keep the review outside the lesson list. Reordering it must never
+    // change the five quiz sources or create a review of the review.
+    if (reviewOnly && review.nextElementSibling !== body) body.before(review);
+    if (!reviewOnly && body.nextElementSibling !== review) body.after(review);
+    const stamp = complete && signature(codes) + '|review:' + StudyReviews.time(reviewCode);
     const archived = complete && v7Pref(prefKey(id), '') !== stamp;
     const parent = archived ? folder : list;
     moveBlock(block, parent);
@@ -125,13 +132,12 @@ function studyCanGrade(item) {
       return;
     }
     if (!actions) {
-      // Use the regular card as-is. Its existing review footer is the only
-      // place that needs an extra control, with no second header or code strip.
+      // The action belongs to the whole block, below the review's date strip.
       actions = document.createElement('button');
       actions.type = 'button';
       actions.className = 'sl-block-action';
       actions.innerHTML = '<span></span><span lang="ko"></span>';
-      (block.querySelector('.v10-review-slot') || block).append(actions);
+      block.append(actions);
     }
     const button = actions;
     button.toggleAttribute('data-restore-block', !!archived);
@@ -191,15 +197,18 @@ function studyCanGrade(item) {
 
   function paintTile(tile) {
     const ss = secStats(tile.dataset.sec);
-    if (!ss.total) return;
+    const fresh = StudyShelf.groups(SECBYID[tile.dataset.sec]).length;
     const left = ss.total - ss.by.done;
-    tile.classList.toggle('is-low', left < 3);
+    tile.classList.toggle('is-low', !fresh && left < 3);
     const label = tile.querySelector('small');
-    if (left < 3) {
-      label.textContent = left + (left === 1 ? ' lesson left' : ' lessons left') + ' · ' + left + '개 남음';
+    if (fresh && left < 3) {
+      label.textContent = fresh + (fresh === 1 ? ' new block' : ' new blocks') + ' · 새 수업';
+      label.title = 'Hold 새 수업 for 5 seconds to choose a block';
+    } else if (left < 3) {
+      label.textContent = left + (left === 1 ? ' card left' : ' cards left') + ' · ' + left + '개 남음';
       label.title = 'Add more lessons · 학습 자료 추가';
     } else {
-      label.textContent = ss.total + ' lessons · ' + ss.marked + ' marked';
+      label.textContent = ss.total + ' cards · ' + ss.marked + ' marked';
       label.removeAttribute('title');
     }
     const pct = tile.querySelector('.pct');
@@ -247,11 +256,19 @@ function studyCanGrade(item) {
     // Keep the next lesson in place as the last row gets marked. If it
     // was off screen, bring the next block into the vacated space.
     const before = block.parentElement;
+    const review = block.querySelector('.v10-review-slot');
+    const wasFirst = review.nextElementSibling === block.querySelector('.list');
     const next = block.nextElementSibling;
     const anchor = visible && before === list && next ? next.getBoundingClientRect().top : 0;
     refreshBlock(block);
     refreshCount();
-    if (!visible || before === block.parentElement) return;
+    if (!visible) return;
+    if (before === block.parentElement) {
+      if (!wasFirst && review.nextElementSibling === block.querySelector('.list')) {
+        reveal(review.querySelector('[data-block-review]'));
+      }
+      return;
+    }
     if (before === folder) {
       folder.open = false;
       reveal(row.querySelector('[aria-pressed="true"]') || row.querySelector('button'));

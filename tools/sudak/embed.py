@@ -14,11 +14,11 @@ SCRIPTS = ("sudak-answer-input.js", "sudak-crossword-engine.js", "sudak-glass.js
            "sudak-expertology.js", "sudak-widgets.js", "weekly-plan.js", "weekly-export.js",
            "sudak-pdf-cards.js", "sudak-pdf.js", "sudak-pdf-dialog.js",
            "weekly-checking.js", "weekly-packs.js", "weekly-habits.js", "sudak-integration.js", "study-lessons.js",
-           "sudak-badge.js")
+           "new-lessons.js", "study-catalogue.js", "sudak-badge.js")
 STYLES = ("sudak-glass.css", "sudak-crossword.css", "sudak-expertology.css", "sudak-widgets.css",
           "weekly-navigation.css", "weekly-packs.css", "weekly-checking.css", "weekly-habits.css",
           "sudak-motion.css", "study-menu.css", "study-lessons.css", "sudak-badge.css", "sudak-pdf.css",
-          "toolbar.css", "rain.css")
+          "toolbar.css", "rain.css", "new-lessons.css")
 
 
 def embed_block(html, content, start, end, anchor):
@@ -69,6 +69,19 @@ def embed_sudak(html):
                         "var LIST = ALL.filter(studyCanGrade);")
     html = html.replace("""(it.guide ? '' : '<div class="marks">'+mk""",
                         """(!studyCanGrade(it) ? '' : '<div class="marks">'+mk""")
+    # Keep untouched courses discoverable on the home screen. Only promoted
+    # cards (lessons and their review) count towards study progress.
+    html = html.replace('Words at C1-C2 level and forensic vocabulary. Every card has an association, an explanation, etymology and a Famous block. The newest set is on top; what is already learned sits below the dashed line.',
+                        'C1–C2 vocabulary, exam topics and forensic English. Hold 새 수업 for 5 seconds to choose a new block.')
+    html = html.replace("ALL.forEach(function(it){\n    if(!studyCanGrade(it))",
+                        "StudyShelf.catalogue().forEach(function(it){\n    if(!studyCanGrade(it))")
+    html = html.replace("ALL.filter(function(i){ return i.sec===sec && studyCanGrade(i); });",
+                        "StudyShelf.catalogue().filter(function(i){ return i.sec===sec && studyCanGrade(i); });")
+    html = html.replace("var LIST = ALL.filter(studyCanGrade);",
+                        "var LIST = StudyShelf.catalogue().filter(studyCanGrade);")
+    # Include the block review as a schedulable pack without changing group membership.
+    html = html.replace("var list=[],total=0,learned=0;\n  (sec.live||[]).forEach(function(it){",
+                        "var list=[],total=0,learned=0;\n  StudyShelf.items(sec).forEach(function(it){")
     html = embed_motion(html)
     html = embed_menu(html)
     html = embed_accounts(html)
@@ -92,8 +105,8 @@ def embed_sudak(html):
                       "v034-shared-grades-2026-12-14", "v035-learnt-badges-2026-12-14",
                       "v036-weekday-colors-2026-12-14", "v037-sudak-pdf-2026-12-16",
                       "v038-packs-progress-2026-12-16", "v039-packs-checking-2026-12-16",
-                      "v040-portrait-rain-2026-12-18"):
-        html = html.replace(old_build, "v041-menu-review-2026-12-24")
+                      "v040-portrait-rain-2026-12-18", "v041-menu-review-2026-12-24"):
+        html = html.replace(old_build, "v042-new-lessons-2026-12-24")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
@@ -113,8 +126,9 @@ def embed_sudak(html):
                       "Study v037 · Sudak PDF · 16.12.2026",
                       "Study v038 · Packs Progress · 16.12.2026",
                       "Study v039 · Packs Checking · 16.12.2026",
-                      "Study v040 · Portrait & Rain · 18.12.2026"):
-        html = html.replace(old_label, "Study v041 · Menu & Review · 24.12.2026")
+                      "Study v040 · Portrait & Rain · 18.12.2026",
+                      "Study v041 · Menu & Review · 24.12.2026"):
+        html = html.replace(old_label, "Study v042 · New Lessons · 24.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

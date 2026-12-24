@@ -125,6 +125,7 @@
 
   function createCardActions(card) {
     var code = card.dataset.v9Code;
+    var review = StudyReviews.find(code);
     var source = card.querySelector('a.s19-source-link');
     var story = STORIES[code] && !(PACKS[code] || []).length;
     var destination = source ? source.getAttribute('href') : (story ? '#/n/' : '#/l/') + encodeURIComponent(code);
@@ -137,7 +138,7 @@
       button.type = 'button';
       button.lang = 'en';
       button.setAttribute(attribute, '');
-      var korean = {'Open lesson':'수업 열기', 'Open assignment':'과제 열기', 'Open chapter':'장 열기',
+      var korean = {'Open review':'전체 복습','Open lesson':'수업 열기', 'Open assignment':'과제 열기', 'Open chapter':'장 열기',
         'Learned':'학습 완료', 'Arrange':'순서 변경'};
       button.textContent = label + ' · ' + seconds + 's';
       var subtitle = document.createElement('small');
@@ -150,8 +151,9 @@
       row.appendChild(button);
       return button;
     }
-    addButton('data-sudak-open-lesson', source ? source.firstChild.textContent : (story ? 'Open assignment' : 'Open lesson'), 5, function () {
-      go(destination);
+    addButton('data-sudak-open-lesson', review ? 'Open review' : source ? source.firstChild.textContent : (story ? 'Open assignment' : 'Open lesson'), 5, function () {
+      if (review) StudyReviews.open(review);
+      else go(destination);
     });
     var learned = addButton('data-sudak-learned', 'Learned', 3, function () {
       var live = findCard(code);
@@ -199,6 +201,8 @@
     return sudak && (!menu || (+sudak.t || 0) >= (+menu.t || 0)) ? sudak : menu;
   }
   function getGrade(code) {
+    var review = window.StudyReviews?.find(code);
+    if (review) return StudyReviews.grade(review);
     return latestGrade(state.marks?.[code], state.wordMarks?.[code])?.s || '';
   }
   function gradeOnDate(code, date) {
@@ -276,14 +280,17 @@
     if (packDate) mark.day = day;
     var dayKey = day + '|' + code;
     v7RecordMark(code, markOf(code), mark.s, day);
-    state.marks[code] = state.wordMarks[code] = mark;
+    var review = StudyReviews.find(code);
+    if (review) StudyReviews.mark(review,stage,mark.t);
+    else state.marks[code] = state.wordMarks[code] = mark;
     state.stageLog[dayKey] = state.wordLog[dayKey] = mark;
     // Persist one snapshot before scheduling sync. Keep the current card,
     // any open Glass dialog and the user's scroll position intact.
     autoSave();
     if (paintedOps && state.syncOps) {
-      [['marks', code], ['wordMarks', code], ['stageLog', dayKey],
-        ['wordLog', dayKey], ['rocketDays', dayKey]].forEach(function (path) {
+      var paths = review ? [['uiPrefs','blockReviewGrade:'+review.group.id]] : [['marks',code],['wordMarks',code]];
+      paths.concat([['stageLog', dayKey],
+        ['wordLog', dayKey], ['rocketDays', dayKey]]).forEach(function (path) {
         var key = JSON.stringify(path);
         paintedOps[key] = state.syncOps[key];
       });

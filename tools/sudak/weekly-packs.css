@@ -585,7 +585,10 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
 /* A previous course may be dimmed. Keep the date colours at full strength. */
 #secList .list.old:has(> .row:is([data-weekday],[data-pack-status])) { opacity:1; filter:none; }
 #secList .list.old:has(> .row:is([data-weekday],[data-pack-status])) > .row:not([data-weekday],[data-pack-status]),
-#secList .list.old > .row:is([data-weekday],[data-pack-status]) > :is(.head,.sl-grades) { opacity:.62; filter:saturate(.55); }
+#secList .list.old > .row:is([data-weekday],[data-pack-status]) > :is(.head,.sl-grades) {
+  opacity:.62;
+  filter:var(--lesson-filter, saturate(.55));
+}
 
 #pagePacks .wk-day[data-weekday] {
   background:linear-gradient(var(--day-color) 24px, var(--paper) 24px);
@@ -602,11 +605,27 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
 }
 #pagePacks .wk-catalog-link { width:100%; margin-bottom:8px; }
 
-/* Only date badges for this week and the two Menu states use these frames. */
+/* Keep the blue frame and label outside the completed card's grey content. */
 #secList .row[data-pack-status="unscheduled"] { --day-color: #c62828; --day-ink: #fff; }
+#secList .row[data-pack-status="learnt"] {
+  --day-color: #2464bd;
+  --day-ink: #124eaa;
+  --learnt-strip: #e4efff;
+  --lesson-filter: grayscale(1);
+  background: #f3f3f3;
+}
+:root[data-theme="dark"] #secList .row[data-pack-status="learnt"] {
+  --day-color: #659fe9;
+  --day-ink: #9dcaff;
+  --learnt-strip: #1b304b;
+  background: #282828;
+}
+#secList .row[data-pack-status="learnt"] > :is(.head,.sl-grades) { filter:var(--lesson-filter); }
+#secList .row[data-pack-status="learnt"] .rocket-row-day button { display:none; }
+#secList .row[data-pack-status="learnt"] .rocket-row-day > small { border-top:1px solid var(--day-color); }
 #secList .row[data-pack-status] .rocket-row-day > small {
   padding: 9px 10px 6px;
-  background: var(--day-color);
+  background: var(--learnt-strip, var(--day-color));
   color: var(--day-ink);
   text-align: center;
 }
@@ -622,3 +641,6 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
   background:color-mix(in srgb, #888 24%, var(--paper));
   filter:grayscale(1);
 }
+/* The yellow-on-paper action in dark themes needs contrast after desaturation. */
+#secList .row[data-pack-status="learnt"] .acts .open { background:#414141; color:#fff; }
+#secList .row[data-pack-status="learnt"] .acts .nin { background:#e9e9e9; color:#1e1e1e; }
