@@ -550,19 +550,19 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
 [data-weekday="6"] { --day-color:#e6c695; --day-ink:#29211d; }
 
 /* Narrow keylines separate Monday white from light paper and navy from dark paper. */
-#secList .row[data-weekday], #pagePacks .wk-day[data-weekday] {
+#secList .row:is([data-weekday],[data-pack-status]), #pagePacks .wk-day[data-weekday] {
   border:4px solid var(--day-color) !important;
   box-shadow:0 0 0 1.5px var(--ink), 0 3px 0 1px var(--edge), inset 0 0 0 1px var(--line);
 }
-#secList .row[data-weekday] {
+#secList .row:is([data-weekday],[data-pack-status]) {
   margin:8px 6px 10px; padding:12px 8px 0; border-radius:15px; overflow:hidden;
   background:var(--paper);
 }
-#secList .row[data-weekday] .rocket-row-day {
+#secList .row:is([data-weekday],[data-pack-status]) .rocket-row-day {
   flex-direction:column; align-items:stretch; padding:0; margin:10px -8px 0;
 }
-#secList .row[data-weekday] .rocket-row-day button { align-self:center; }
-#secList .row[data-weekday] .rocket-row-day > small {
+#secList .row:is([data-weekday],[data-pack-status]) .rocket-row-day button { align-self:center; }
+#secList .row:is([data-weekday],[data-pack-status]) .rocket-row-day > small {
   display:grid; grid-template-columns:minmax(0,1fr); gap:0; order:1;
 }
 #secList [data-pack-date] {
@@ -583,9 +583,9 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
   #secList [data-pack-date] .wk-pair:last-child .wk-ko { font-size:11px; }
 }
 /* A previous course may be dimmed. Keep the date colours at full strength. */
-#secList .list.old:has(> .row[data-weekday]) { opacity:1; filter:none; }
-#secList .list.old:has(> .row[data-weekday]) > .row:not([data-weekday]),
-#secList .list.old > .row[data-weekday] > :is(.head,.sl-grades) { opacity:.62; filter:saturate(.55); }
+#secList .list.old:has(> .row:is([data-weekday],[data-pack-status])) { opacity:1; filter:none; }
+#secList .list.old:has(> .row:is([data-weekday],[data-pack-status])) > .row:not([data-weekday],[data-pack-status]),
+#secList .list.old > .row:is([data-weekday],[data-pack-status]) > :is(.head,.sl-grades) { opacity:.62; filter:saturate(.55); }
 
 #pagePacks .wk-day[data-weekday] {
   background:linear-gradient(var(--day-color) 24px, var(--paper) 24px);
@@ -602,13 +602,23 @@ html.wk-open,html.wk-open body { overflow:hidden; overscroll-behavior:none; }
 }
 #pagePacks .wk-catalog-link { width:100%; margin-bottom:8px; }
 
-/* Expired assignments stay fully interactive. Keep the selected grade in
-   colour and the date legible even when the course has been dimmed. */
-#secList [data-pack-past] { --day-color:#646b74; --day-ink:#fff; }
+/* Only date badges for this week and the two Menu states use these frames. */
+#secList .row[data-pack-status="unscheduled"] { --day-color: #c62828; --day-ink: #fff; }
+#secList .row[data-pack-status] .rocket-row-day > small {
+  padding: 9px 10px 6px;
+  background: var(--day-color);
+  color: var(--day-ink);
+  text-align: center;
+}
+#secList [data-pack-status] small > .wk-pair { align-items: center; gap: 2px; }
+#secList [data-pack-status] .rocket-row-day .wk-en {
+  font: 800 clamp(15px,4.55vw,21px)/1.2 var(--sys);
+  overflow-wrap: anywhere;
+}
+#secList [data-pack-status] .rocket-row-day .wk-ko { font-size: 12px; color: inherit; }
+#secList [data-pack-past] { --day-color: #626262; --day-ink: #fff; }
 #secList .row[data-pack-past] {
   background:var(--paper);
-  background:color-mix(in srgb, #7b8da9 30%, var(--paper));
+  background:color-mix(in srgb, #888 24%, var(--paper));
+  filter:grayscale(1);
 }
-#secList .row[data-pack-past] > .head { filter:grayscale(1); }
-#secList .row[data-pack-past] .sg-picture { filter:grayscale(1); }
-#secList .row[data-pack-past] [aria-pressed="true"] .sg-picture { filter:none; }

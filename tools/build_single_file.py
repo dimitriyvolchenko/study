@@ -42,7 +42,7 @@ INLINE_INSTALLER = r'''function installBundledCourses(){
   if(at>=0)PKG.list[at]=meta;else PKG.list.push(meta);
   changed=true;
  });
- if(changed){pkgCompose();renderAll();}
+ if(changed)pkgCompose();
  return Promise.resolve();
 }
 '''
@@ -157,6 +157,15 @@ b = html.find("function startPWA(){", a)
 if a < 0 or b < 0:
     raise RuntimeError("Could not locate installBundledCourses/startPWA boundary")
 html = html[:a] + INLINE_INSTALLER + html[b:]
+
+# Resolve links to packaged lessons on the first render, including reloads.
+# The installer composes the local catalogue synchronously. Network sync
+# still runs in a microtask, after initial rendering and routing.
+bootstrap = "if(PROF) { installBundledCourses().then(function(){pkgSync();}); }\n"
+navigation = "v7StartNavigation();\n"
+if html.count(bootstrap) != 1 or html.count(navigation) != 1:
+    raise RuntimeError("Could not locate the initial package and navigation calls")
+html = html.replace(bootstrap, "").replace(navigation, navigation + bootstrap)
 
 # 4) A local file already contains the whole app. Service worker remains an HTTPS enhancement only.
 file_mode = "Single-file mode · app and lessons are inside this file."

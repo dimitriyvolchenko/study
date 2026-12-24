@@ -91,8 +91,9 @@ def embed_sudak(html):
                       "v032-rocket-dates-2026-12-14", "v033-shared-grades-2026-12-14",
                       "v034-shared-grades-2026-12-14", "v035-learnt-badges-2026-12-14",
                       "v036-weekday-colors-2026-12-14", "v037-sudak-pdf-2026-12-16",
-                      "v038-packs-progress-2026-12-16", "v039-packs-checking-2026-12-16"):
-        html = html.replace(old_build, "v040-portrait-rain-2026-12-18")
+                      "v038-packs-progress-2026-12-16", "v039-packs-checking-2026-12-16",
+                      "v040-portrait-rain-2026-12-18"):
+        html = html.replace(old_build, "v041-menu-review-2026-12-24")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
@@ -111,8 +112,9 @@ def embed_sudak(html):
                       "Study v036 · Weekday Colors · 14.12.2026",
                       "Study v037 · Sudak PDF · 16.12.2026",
                       "Study v038 · Packs Progress · 16.12.2026",
-                      "Study v039 · Packs Checking · 16.12.2026"):
-        html = html.replace(old_label, "Study v040 · Portrait & Rain · 18.12.2026")
+                      "Study v039 · Packs Checking · 16.12.2026",
+                      "Study v040 · Portrait & Rain · 18.12.2026"):
+        html = html.replace(old_label, "Study v041 · Menu & Review · 24.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

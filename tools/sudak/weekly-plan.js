@@ -160,6 +160,10 @@
     return true;
   }
   bindRockets = function (root) {
+    checkDate();
+    // The Menu week is always Monday through Sunday, independently of
+    // the week currently browsed in Packs (which advances on Sunday).
+    const current = habWeek(clock);
     root.querySelectorAll('[data-rocket]').forEach(button => {
       const code = button.dataset.rocket;
       button.setAttribute('aria-haspopup','dialog');
@@ -170,18 +174,35 @@
       if (!row) return;
       const inMenu = row.closest('#secList');
       const assignments = scheduled.get(code) || [];
-      const dates = inMenu ? assignments : assignments.filter(date => date >= clock);
-      // A repeat keeps the colour of its next date. Only a past-only lesson
-      // has a grey frame, even inside the Learnt folder.
+      const dates = inMenu ? assignments.filter(date => date >= current[0] && date <= current[6]) :
+        assignments.filter(date => date >= clock);
+      // Only a plan with no later assignment is overdue. A future date is
+      // still scheduled, but its weekday belongs to a different week.
+      const last = assignments.at(-1);
+      let status = '';
+      if (inMenu) {
+        row.classList.remove('v10-rocket-active');
+        if (!last) status = 'unscheduled';
+        else if (last < current[0] && StudyGrades.get(code) !== 'done' &&
+                 !(row.classList.contains('guide') && v7Record(code,last)?.mark === 'done')) {
+          status = 'overdue';
+        }
+      }
+      if (status) row.dataset.packStatus = status;
+      else delete row.dataset.packStatus;
       const next = dates.find(date => date >= clock);
-      row.toggleAttribute('data-pack-past', !!inMenu && !!dates.length && !next);
+      row.toggleAttribute('data-pack-past', status === 'overdue' || (!!inMenu && !!dates.length && !next));
       if (inMenu && dates.length) row.dataset.weekday = weekday(next || dates.at(-1));
       else delete row.dataset.weekday;
-      const today = v7Record(code,todayISO());
+      const today = v7Record(code,clock);
       let info = row.querySelector('.rocket-row-day');
+      if (inMenu && !dates.length && !status && !info?.querySelector('button')) {
+        info?.remove();
+        return;
+      }
       // Some lesson templates omit the date row. Keep the same badge and
       // reading action in those sections as well.
-      if (!info && dates.length) {
+      if (!info && (dates.length || status)) {
         info = document.createElement('div');
         info.className = 'rocket-row-day';
         info.append(document.createElement('small'));
@@ -195,8 +216,15 @@
       }
       if (!info) return;
       const done = today?.selected && today.done ? '✓ ' : '';
-      info.querySelector('small').innerHTML = dates.map(date => {
-        const prefix = date === todayISO() ? done : '';
+      const label = info.querySelector('small');
+      if (status) {
+        label.innerHTML = status === 'overdue'
+          ? pair('needed learning last week','지난주 미완료')
+          : pair('unscheduled','일정 미정');
+        return;
+      }
+      label.innerHTML = dates.map(date => {
+        const prefix = date === clock ? done : '';
         const year = date.slice(0,4);
         const same = year === clock.slice(0,4);
         if (inMenu) {

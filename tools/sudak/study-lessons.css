@@ -112,3 +112,15 @@
 }
 #pcLegend [lang=ko] { grid-column: 2; color: var(--r); font: 500 11px/1.2 var(--ko); }
 #pcLegend b { grid-column: 3; grid-row: 1/3; margin: 0; }
+#secList .sl-review-hint[hidden] { display: none; }
+#secList .sl-review-hint {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 650 13px/1.35 var(--sys);
+  text-align: center;
+}
+#secList .sl-review-hint [lang="ko"] { display: block; font-size: 11px; font-weight: 500; }
+#secList .v10-review-slot .btn[data-block-review] { height: auto; padding: 10px 12px; }
+#secList .v10-review-slot .btn[data-block-review] span { flex-shrink: 0; white-space: nowrap; }

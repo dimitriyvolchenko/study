@@ -82,13 +82,13 @@
   },
   {
    "id": "dad-ege-advanced",
-   "rev": 2,
+   "rev": 3,
    "title": "English · ЕГЭ C1–C2 · папа",
    "profiles": [
     "dad"
    ],
    "created": "2026-09-27",
-   "size": 51328
+   "size": 101645
   },
   {
    "id": "se2001_full_unit_1",
@@ -112,5 +112,5 @@
   }
  ],
  "format": "ramyeon-projects",
- "updated": "2026-12-01T15:35:57.100Z"
+ "updated": "2026-12-24T11:32:24.315Z"
 }

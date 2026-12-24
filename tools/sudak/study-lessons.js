@@ -12,6 +12,56 @@ function studyCanGrade(item) {
   const originalRows = new WeakMap();
   let folder, blocks = [], byCode = new Map();
 
+  function bindGradeRow(row, label, stage, write) {
+    row.className = 'sg-grade-row sl-grades';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', label + ' · Study level · 학습 단계');
+    row.querySelectorAll('button').forEach(button => {
+      const value = button.dataset.st;
+      button.className = 'word-stage-btn';
+      button.type = 'button';
+      if (button.dataset.code) button.dataset.wordCode = button.dataset.code;
+      button.dataset.wordStage = value;
+      SudakGlass.drawButton(button, value);
+      const apply = () => { if (row.isConnected) write(value); };
+      if (value) button.onclick = apply;
+      else SudakGlass.bindHold(button, 2000, apply);
+    });
+    SudakGlass.updateGrade(row, stage);
+  }
+
+  // A review is a separate manual grade. Store it with the synced block
+  // preferences, never as an extra vocabulary lesson or a quiz score.
+  function reviewKey(block) {
+    return 'blockReviewGrade:' + block.dataset.block;
+  }
+  function reviewStage(block) {
+    const saved = v7Pref(reviewKey(block), null);
+    return saved?.members === block.dataset.members ? saved.stage : '';
+  }
+  function decorateReview(block) {
+    const slot = block.querySelector('.v10-review-slot');
+    if (!slot) return;
+    const row = document.createElement('div');
+    row.dataset.reviewGrade = block.dataset.block;
+    for (const stage of [...STATUSES.map(s => s.id), '']) {
+      const button = document.createElement('button');
+      button.dataset.st = stage;
+      row.append(button);
+    }
+    slot.append(row);
+    const hint = document.createElement('small');
+    hint.className = 'sl-review-hint';
+    hint.innerHTML = StudyWeek.pair('Mark Review all as Got it to move this group to Learnt.',
+      '전체 복습을 완료로 표시하면 이 블록이 학습 완료로 이동합니다.');
+    slot.append(hint);
+    bindGradeRow(row, 'Review all · ' + block.dataset.block, reviewStage(block), stage => {
+      v7SetPref(reviewKey(block), {members:block.dataset.members, stage});
+      SudakGlass.updateGrade(row, stage);
+      updateLocation(block, row);
+    });
+  }
+
   function decorateGrades(block) {
     const rows = [];
     originalRows.set(block, rows);
@@ -23,23 +73,13 @@ function studyCanGrade(item) {
       }
       const code = row.querySelector('[data-code]').dataset.code;
       rows.push({lesson, code});
-      row.className = 'sg-grade-row sl-grades';
-      row.setAttribute('role', 'group');
-      row.setAttribute('aria-label', code + ' · Study level · 학습 단계');
-      row.querySelectorAll('button').forEach(button => {
-        const stage = button.dataset.st;
-        button.className = 'word-stage-btn';
-        button.type = 'button';
-        button.dataset.wordCode = code;
-        button.dataset.wordStage = stage;
-        SudakGlass.drawButton(button, stage);
-        const apply = () => StudyGrades.set(code, stage);
-        if (stage) button.onclick = apply;
-        else SudakGlass.bindHold(button, 2000, apply);
-      });
-      SudakGlass.updateGrade(row, StudyGrades.get(code));
+      bindGradeRow(row, code, StudyGrades.get(code), stage => StudyGrades.set(code, stage));
       byCode.set(code, {row, block});
     });
+    // Include instructions and preserve the original order, even after sorting
+    // completed lessons. A changed set of lessons needs its own review.
+    block.dataset.members = rows.map(r => r.lesson.querySelector('[data-open]').dataset.open).join('|');
+    decorateReview(block);
   }
 
   // An override is valid only for these lessons and this set of grades.
@@ -71,8 +111,11 @@ function studyCanGrade(item) {
       const current = body.children[index];
       if (current !== lesson) body.insertBefore(lesson, current);
     });
-    const complete = codes.length > 0 && done.length === codes.length;
-    const stamp = complete && signature(codes);
+    const lessonsDone = codes.length > 0 && done.length === codes.length;
+    const complete = lessonsDone && reviewStage(block) === 'done';
+    const hint = block.querySelector('.sl-review-hint');
+    if (hint) hint.hidden = !lessonsDone || complete;
+    const stamp = complete && signature(codes) + '|review:' + state.uiPrefs[reviewKey(block)].t;
     const archived = complete && v7Pref(prefKey(id), '') !== stamp;
     const parent = archived ? folder : list;
     moveBlock(block, parent);
@@ -186,8 +229,21 @@ function studyCanGrade(item) {
     const {block, row} = ref;
     SudakGlass.updateGrade(row, StudyGrades.get(code));
     const lesson = row.closest('.row');
-    if (lesson.querySelector('[data-pack-date="' + todayISO() + '"]')) bindRockets(lesson);
+    bindRockets(lesson);
     const visible = curSec === item.sec && location.hash === '#/s/' + item.sec;
+    if (visible) {
+      const bar = document.querySelector('#secBanner .prog .bar');
+      if (bar) {
+        const ss = secStats(item.sec);
+        bar.innerHTML = barHTML(ss.by, ss.total);
+        bar.nextElementSibling.textContent = ss.marked + ' of ' + ss.total + ' · ' + ss.pct + '%';
+      }
+    }
+    updateLocation(block, row);
+  }
+
+  function updateLocation(block, row) {
+    const visible = curSec === folder.dataset.sec && location.hash === '#/s/' + curSec;
     // Keep the next lesson in place as the last row gets marked. If it
     // was off screen, bring the next block into the vacated space.
     const before = block.parentElement;
@@ -195,14 +251,7 @@ function studyCanGrade(item) {
     const anchor = visible && before === list && next ? next.getBoundingClientRect().top : 0;
     refreshBlock(block);
     refreshCount();
-    if (!visible) return;
-    const bar = document.querySelector('#secBanner .prog .bar');
-    if (bar) {
-      const ss = secStats(item.sec);
-      bar.innerHTML = barHTML(ss.by, ss.total);
-      bar.nextElementSibling.textContent = ss.marked + ' of ' + ss.total + ' · ' + ss.pct + '%';
-    }
-    if (before === block.parentElement) return;
+    if (!visible || before === block.parentElement) return;
     if (before === folder) {
       folder.open = false;
       reveal(row.querySelector('[aria-pressed="true"]') || row.querySelector('button'));
