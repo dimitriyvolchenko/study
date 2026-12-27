@@ -124,8 +124,8 @@ def embed_sudak(html):
                       "v036-weekday-colors-2026-12-14", "v037-sudak-pdf-2026-12-16",
                       "v038-packs-progress-2026-12-16", "v039-packs-checking-2026-12-16",
                       "v040-portrait-rain-2026-12-18", "v041-menu-review-2026-12-24",
-                      "v042-new-lessons-2026-12-24"):
-        html = html.replace(old_build, "v043-spotlight-2026-12-24")
+                      "v042-new-lessons-2026-12-24", "v043-spotlight-2026-12-24"):
+        html = html.replace(old_build, "v044-pip-fit-2026-12-27")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
@@ -147,8 +147,9 @@ def embed_sudak(html):
                       "Study v039 · Packs Checking · 16.12.2026",
                       "Study v040 · Portrait & Rain · 18.12.2026",
                       "Study v041 · Menu & Review · 24.12.2026",
-                      "Study v042 · New Lessons · 24.12.2026"):
-        html = html.replace(old_label, "Study v043 · Spotlight · 24.12.2026")
+                      "Study v042 · New Lessons · 24.12.2026",
+                      "Study v043 · Spotlight · 24.12.2026"):
+        html = html.replace(old_label, "Study v044 · PiP Fit · 27.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)
@@ -171,6 +172,16 @@ def embed_sudak(html):
                        "/* ---------- старт ---------- */")
     pip_css = (SOURCE / "sudak-pip.css").read_text(encoding="utf-8").rstrip()
     pip_js = (SOURCE / "sudak-pip.js").read_text(encoding="utf-8").rstrip()
+    # Keep PiP cues offline and separate from the original definitions and quiz data.
+    for marker, filename in (("__PIP_GLOSSES__", "pip-glosses.json"),
+                             ("__PIP_KEYWORDS__", "pip-keywords.json"),
+                             ("__PIP_SCHOOL__", "pip-school.json")):
+        cues = json.loads((SOURCE / filename).read_text(encoding="utf-8"))
+        if pip_js.count(marker) != 1 or not cues or not all(
+            term.strip() and isinstance(cue, str) and cue.strip() for term, cue in cues.items()
+        ):
+            raise ValueError(f"Invalid PiP cues in {filename}")
+        pip_js = pip_js.replace(marker, json.dumps(cues, ensure_ascii=False, separators=(",", ":")))
     if "</style" in pip_css.lower() or "</script" in pip_js.lower():
         raise ValueError("Unsafe closing tag in a PiP source file")
     html = embed_block(html, '<style id="sudak-pip-styles">\n' + pip_css + '\n</style>',

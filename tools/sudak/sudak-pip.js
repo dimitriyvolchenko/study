@@ -1,5 +1,37 @@
 (function () {
 'use strict';
+// Only PiP uses these short readings. Originals still feed lessons, PDF and quizzes.
+const pipGlosses = new Map(Object.entries(__PIP_GLOSSES__));
+const pipKeywords = new Map(Object.entries(__PIP_KEYWORDS__));
+const pipSchool = new Map(Object.entries(__PIP_SCHOOL__));
+const wordSubjects = new Set(['en','fr-notes','ba','ege','st9','sr-sp3','yu-sp6']);
+function pipLabel(entry, section) {
+  const term = entry.target.trim();
+  const translation = (entry.translation || '').trim();
+  const language = /^(en(-kids)?|fr|ba)$/.test(entry.lang) || (!entry.lang && wordSubjects.has(section));
+  const first = translation.split(/[,;()\/=]/,1)[0].trim();
+  let cue;
+  if (language) {
+    cue = /\s/.test(first) || translation.includes('(') || first === term ? pipGlosses.get(term) : '';
+    if (!cue) cue = (first || translation).match(/^(?:(?:не|без|для|из|к|на|в|с|по)\s+)?[^\s,;()]+/iu)?.[0];
+  } else {
+    // Identical answers (notably numbers) can refer to different school questions.
+    const source = entry.sourceId || entry.id;
+    cue = pipSchool.get(source + '|' + term) || pipKeywords.get(term) || pipKeywords.get(term.toLowerCase());
+    if (!cue) {
+      // Imported topics without a curated association: prefer a content word from the definition.
+      const skip = /^(это|что|котор\p{L}*|такой|согласно|когда|между|через|после|если|быть|может|также|своего|один|является|означает)$/iu;
+      cue = translation.match(/[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*/gu)?.find(word =>
+        word.length > 3 && !skip.test(word) && !term.toLowerCase().includes(word.toLowerCase()));
+    }
+  }
+  if (!cue || cue === term) cue = '';
+  const short = cue ? term + ' — ' + cue : term;
+  const full = language && translation && term !== translation
+    ? studyPairedWord(term, entry.ba) + ' — ' + translation : short;
+  return {language, term, cue, short, full};
+}
+
 function createPipWordFrame(id) {
   const make = name => document.createElementNS('http://www.w3.org/2000/svg', name);
   const svg = make('svg');
@@ -54,23 +86,19 @@ function createPipWordFrame(id) {
       descent: Math.max(fontSize * .22, ink && ink.actualBoundingBoxDescent || 0)
     };
   }
-  let previousCycle, metrics;
-  function update(width, height, words, radius, casing) {
-    if (!(width > 0 && height > 0)) return;
-    const cycle = words.map(word => word.trim()).filter(Boolean).join(' · ');
+  let shown = 0;
+  function update(width, height, words, radius, casing, compact, offset = 0) {
+    if (!(width > 0 && height > 0)) return 0;
     const bands = casing || {left: 26, right: 26, top: 26, bottom: 26};
     const {left, right, top, bottom} = bands;
     const keepout = bands.topKeepout;
-    const key = JSON.stringify([width, height, cycle, radius, left, right, top, bottom, bands.videoRadius, keepout]);
-    if (key === lastLayout) return;
+    const key = JSON.stringify([width,height,words,radius,left,right,top,bottom,bands.videoRadius,keepout,compact,offset]);
+    if (key === lastLayout) return shown;
     lastLayout = key;
+    shown = 0;
     svg.setAttribute('width', width);
     svg.setAttribute('height', height);
     svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-    if (cycle !== previousCycle) {
-      previousCycle = cycle;
-      metrics = measureCycle(cycle ? cycle + ' · ' : '');
-    }
     const insideWidth = Math.max(0, width - left - right);
     const insideHeight = Math.max(0, height - top - bottom);
     const innerRadius = Math.max(0, Math.min(bands.videoRadius ?? radius - top, insideWidth / 2, insideHeight / 2));
@@ -80,13 +108,14 @@ function createPipWordFrame(id) {
     rule.setAttribute('height', insideHeight);
     rule.setAttribute('rx', innerRadius);
     type.replaceChildren();
-    if (!metrics.width || !insideWidth || !insideHeight) return;
+    if (!words.length || !insideWidth || !insideHeight) return 0;
 
     // Place the baseline so ascenders and descenders fit between the screen and the video.
     // A wide video leaves very little room on the vertical sides of the iPhone.
-    const inkHeight = metrics.ascent + metrics.descent;
-    const scaleAcross = band => Math.min(1, Math.max(.01, band - 2) / inkHeight);
-    const outset = band => (band - inkHeight * scaleAcross(band)) / 2 + metrics.descent * scaleAcross(band);
+    const ink = measureCycle(words.map(word => compact ? word.short : word.full).join(''));
+    const inkHeight = ink.ascent + ink.descent;
+    const scaleAcross = band => Math.min(1, Math.max(.01, band - 1) / inkHeight);
+    const outset = band => (band - inkHeight * scaleAcross(band)) / 2 + ink.descent * scaleAcross(band);
     const lx = left, rx = width - right, ty = top, by = height - bottom;
     const x0 = lx - outset(left), x1 = rx + outset(right), y1 = by + outset(bottom);
     const r = innerRadius;
@@ -102,7 +131,15 @@ function createPipWordFrame(id) {
     }
     const startLift = outset(topBandAt(topStart)), endLift = outset(topBandAt(topEnd));
     let topEdge = 'M ' + topStart + ' ' + (ty - startLift);
-    if (keepout) {
+    let finish = ' Z';
+    if (keepout && scaleAcross(keepout.band) < .72) {
+      // A few pixels under the Dynamic Island cannot hold readable text.
+      // Start after the island, ending before it so no pair is split by the gap.
+      const start = Math.min(topEnd, Math.max(topStart, keepout.right + 30));
+      const end = Math.max(topStart, Math.min(topEnd, keepout.left - 30));
+      topEdge = 'M ' + start + ' ' + (ty - endLift) + ' H ' + topEnd;
+      finish = ' H ' + end;
+    } else if (keepout) {
       // Include the curved shoulders in the measured length of the actual guide.
       for (let x = topStart + 3; x < topEnd; x += 3) topEdge += ' L ' + x + ' ' + (ty - outset(topBandAt(x)));
       topEdge += ' L ' + topEnd + ' ' + (ty - endLift);
@@ -112,24 +149,40 @@ function createPipWordFrame(id) {
       topEdge + arc(r + outset(right), r + endLift, x1, ty + r) +
       ' V ' + (by - r) + arc(r + outset(right), r + outset(bottom), rx - r, y1) +
       ' H ' + (lx + r) + arc(r + outset(left), r + outset(bottom), x0, by - r) +
-      ' V ' + (ty + r) + arc(r + outset(left), r + startLift, topStart, ty - startLift) + ' Z');
+      ' V ' + (ty + r) + arc(r + outset(left), r + startLift, topStart, ty - startLift) + finish);
     const length = baseline.getTotalLength();
-    if (!(length > 0)) return;
-    const repeats = Math.max(1, Math.round(length / metrics.width));
-    const along = length / (repeats * metrics.width);
+    if (!(length > 0)) return 0;
+    // Never splice a translation across the end of a cycle. Prefer all five
+    // full pairs, then all five cues, then continue on the second frame.
+    const budget = length / .87;
+    const parts = form => words.map(word => measureCycle(word[form] + ' · '));
+    let labels = parts(compact ? 'short' : 'full');
+    if (!compact && labels.reduce((sum,m)=>sum+m.width,0) > budget) labels = parts('short');
+    const sequence = [];
+    let used = 0;
+    while (sequence.length < 80) {
+      const item = labels[(offset + sequence.length) % labels.length];
+      if (!(item.width > 0) || (used && used + item.width > budget)) break;
+      sequence.push(item);
+      used += item.width;
+    }
+    if (!used) return 0;
+    shown = Math.min(sequence.length, words.length);
+    const along = Math.min(1, length / used);
+    const gap = Math.max(0, length - used * along) / sequence.length;
     const across = {left: scaleAcross(left), right: scaleAcross(right), bottom: scaleAcross(bottom)};
     const letters = document.createDocumentFragment();
     let cursor = 0;
     // Explicit positions avoid Safari's differing textLength behaviour on a closed textPath.
-    // Every advance, including spaces and the final separator, shares the same fitted scale.
-    for (let repeat = 0; repeat < repeats; repeat++) {
+    for (const metrics of sequence) {
+      cursor += gap / 2;
       metrics.glyphs.forEach((glyph, i) => {
         const advance = metrics.advances[i] * along;
         const middle = cursor + advance / 2;
         cursor += advance;
         if (!glyph.trim()) return;
         const p = baseline.getPointAtLength(middle);
-        const after = baseline.getPointAtLength((middle + .2) % length);
+        const after = baseline.getPointAtLength(Math.min(middle + .2, length));
         const dx = after.x - p.x, dy = after.y - p.y;
         const norm = Math.hypot(dx, dy) || 1;
         const tx = dx / norm, ty = dy / norm;
@@ -137,11 +190,14 @@ function createPipWordFrame(id) {
         const radial = ty * ty * (ty > 0 ? across.right : across.left) + tx * tx * verticalBandScale;
         const letter = make('text');
         letter.textContent = glyph;
-        letter.setAttribute('transform', 'matrix(' + [tx * along, ty * along, -ty * radial, tx * radial, p.x, p.y].join(' ') + ')');
+        const scale = Math.min(along, radial);
+        letter.setAttribute('transform', 'matrix(' + [tx * scale, ty * scale, -ty * scale, tx * scale, p.x, p.y].join(' ') + ')');
         letters.append(letter);
       });
+      cursor += gap / 2;
     }
     type.append(letters);
+    return shown;
   }
   return {svg, update};
 }
@@ -213,6 +269,8 @@ function selectPipCard(card, entries, index) {
   a.button.setAttribute('aria-expanded', 'true');
   a.code = card.dataset.v9Code;
   a.entries = entries;
+  const section = v7Item(a.code)?.sec;
+  a.labels = entries.map(entry => pipLabel(entry,section));
   a.index = index;
   if (!entries.length) {
     a.one = false;
@@ -266,7 +324,7 @@ function updatePipArrows(a, cards = pipCards()) {
 
 function updatePipFrameWords(a) {
   const start = a.one ? a.index : Math.floor(a.index / 5) * 5;
-  a.words = a.entries.slice(start, start + (a.one ? 1 : 5)).map(entry => studyPairedWord(entry.target, entry.ba));
+  a.words = a.labels.slice(start, start + (a.one ? 1 : 5));
 }
 
 function trackPipScroll(a) {
@@ -300,9 +358,12 @@ function renderPipPage() {
   a.next.setAttribute('aria-label', a.next.title);
   a.count.textContent = a.code + (a.one ? ' · ' + (a.index + 1) + ' / ' + a.entries.length : '');
   updatePipFrameWords(a);
+  a.fitKey = '';
   a.list.replaceChildren();
   page.forEach((entry, index) => {
+    const label = a.labels[start + index];
     const row = document.createElement('li');
+    row.classList.toggle('sp-topic',!label.language);
     const number = document.createElement('span');
     number.className = 'sp-index';
     number.setAttribute('aria-hidden', 'true');
@@ -313,27 +374,30 @@ function renderPipPage() {
     if (entry.lang) word.lang = entry.lang;
     word.textContent = entry.target;
     copy.append(word);
-    if (entry.ba) {
+    if (label.cue) {
+      const cue = document.createElement('span');
+      cue.className = 'sp-meaning sp-cue';
+      cue.textContent = ' — ' + label.cue;
+      copy.append(cue);
+    }
+    if (label.language && entry.ba) {
       const bashkir = document.createElement('span');
       bashkir.className = 'sp-meaning';
       bashkir.lang = 'ba';
       bashkir.textContent = entry.ba;
       copy.append(bashkir);
     }
-    if (entry.translation && entry.translation !== entry.target) {
+    if (label.language && entry.translation && entry.translation !== entry.target) {
       const meaning = document.createElement('span');
       meaning.className = 'sp-meaning';
       meaning.lang = 'ru';
       meaning.textContent = entry.translation;
       copy.append(meaning);
     }
-    if (entry.etymology) {
-      const note = document.createElement('details');
+    if (label.language && entry.etymology) {
+      const note = document.createElement('p');
       note.className = 'sp-origin';
-      const summary = document.createElement('summary');
-      summary.title = 'Origin · 어원 · ' + entry.target;
-      summary.textContent = entry.etymology;
-      note.append(summary);
+      note.textContent = entry.etymology;
       copy.append(note);
     }
     row.append(number, copy);
@@ -407,6 +471,58 @@ function pipFrameLayout(w, h, safe, geometry = pipPosition(w > h ? 'landscape' :
 }
 window.StudyPipFrame = {layout: pipFrameLayout};
 
+// Measure actual wrapped lines, including the current font and the safe area.
+// Reviews stay scrollable. Size them for a five-word group, not all 25 words.
+function fitPipStudy(a,width,height) {
+  const key = [width,height,innerWidth,innerHeight].join(':');
+  if (key === a.fitKey) return;
+  a.fitKey = key;
+  const {list,panel} = a;
+  if (!list.children.length) return;
+  const rows = Array.from(list.children);
+  const oldScroll = list.scrollTop;
+  panel.classList.remove('sp-compact','sp-tight');
+  const room = () => height - (list.getBoundingClientRect().top - panel.getBoundingClientRect().top)
+    - parseFloat(getComputedStyle(panel).paddingBottom) - 1;
+  let available = room();
+  const fits = scale => {
+    panel.style.setProperty('--sp-scale', String(scale));
+    let total = 0;
+    for (let i=0; i<rows.length; i++) {
+      if (i % 5 === 0) total = 0;
+      total += rows[i].getBoundingClientRect().height;
+      if (total > available) return false;
+    }
+    return true;
+  };
+  // One shared scale for all text and spacing. Never squeeze horizontal strokes
+  // or keep reducing type just to avoid scrolling on a very short viewport.
+  function fit(minimum) {
+    if (fits(1)) return true;
+    if (!fits(minimum)) return false;
+    let lo = minimum, hi = 1;
+    for (let i=0; i<4; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) lo = mid;
+      else hi = mid;
+    }
+    panel.style.setProperty('--sp-scale',String(lo));
+    return true;
+  }
+  a.compact = !a.words.some(word => word.language) || !fit(.88);
+  if (a.compact) {
+    panel.classList.add('sp-compact');
+    if (!fit(.9)) {
+      // Long names benefit more from reclaiming space between rows than
+      // shrinking the letters, particularly on a 320-point phone.
+      panel.classList.add('sp-tight');
+      available = room();
+      fit(.82);
+    }
+  }
+  list.scrollTop = oldScroll;
+}
+
 function layoutPip() {
   const a = pip;
   if (!a) return;
@@ -440,7 +556,6 @@ function layoutPip() {
     left: casing.left + 'px', top: casing.top + 'px',
     width: video.width + 'px', height: video.height + 'px', borderRadius: video.radius + 'px'
   });
-  a.topFrame.update(outer.width, outer.height, a.words, video.radius + band, casing);
 
   const available = w - safe.left - safe.right;
   const studyWidth = Math.min(available - 8, Math.min(available * 868 / 944, 610) + 2 * (band - positionInset));
@@ -449,9 +564,12 @@ function layoutPip() {
   a.panel.style.left = studyLeft + 'px';
   a.panel.style.top = studyTop + 'px';
   a.panel.style.width = studyWidth + 'px';
-  a.panel.style.maxHeight = Math.max(1, h - safe.bottom - 8 - studyTop) + 'px';
+  const studyHeight = Math.max(1, h - safe.bottom - 8 - studyTop);
+  a.panel.style.maxHeight = studyHeight + 'px';
+  fitPipStudy(a, studyWidth, studyHeight);
   const cardHeight = a.panel.getBoundingClientRect().height;
-  a.cardFrame.update(studyWidth, cardHeight, a.words, 43);
+  const count = a.topFrame.update(outer.width,outer.height,a.words,video.radius+band,casing,a.compact);
+  a.cardFrame.update(studyWidth,cardHeight,a.words,43,null,a.compact,count < a.words.length ? count : 0);
   const lineTop = outer.y + outer.height;
   a.line.style.left = clampPip(video.x + video.width / 2, studyLeft + 23, studyLeft + studyWidth - 23) + 'px';
   a.line.style.top = lineTop + 'px';
