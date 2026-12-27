@@ -1,4 +1,4 @@
-STUDY v043 · SPOTLIGHT · 24 DECEMBER 2026
+STUDY v044 · PiP FIT · 27 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -168,9 +168,16 @@ The 42 lessons use the same codes and saved progress as before.
 SUDAK
 Open a video in picture-in-picture, return to Study and tap PiP on a Sudak card.
 Move the floating video aside to reach all the controls inside its frame.
-Full list shows all the words on the current card. Scroll to see a long list.
+Full list shows all words on the current card. Scroll through long lists.
+PiP measures up to five words at a time and adjusts the text size as you
+resize or reposition the video. When English, French or Bashkir would
+require a very small font, the card switches to the original term and a
+short Russian cue. Phrases may use a memory cue in place of a literal
+translation. Other subjects pair a term or name with a single keyword.
+The two borders repeat whole pairs. They can use shorter cues independently.
+PiP leaves the original definitions, grading, quizzes and PDF content intact.
 Use the right and left arrows to move between word cards in Sudak order.
-One shows a single word with its translations. The arrows now move one word
+One shows one entry with more detail when there is room. The arrows now move one word
 at a time, continuing into the next or previous card. They skip reading-only
 cards and wrap around at either end. Full list brings you back to the same word.
 Tap Lock next to Arrange to lock the screen. Hold it for three seconds to unlock.
