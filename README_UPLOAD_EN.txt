@@ -1,4 +1,4 @@
-STUDY v044 · PiP FIT · 27 DECEMBER 2026
+STUDY v045 · SUDAK SCROLL · 30 DECEMBER 2026
 
 Open Study at https://dimitriyvolchenko.github.io/study/ on your existing device.
 If an earlier version is still shown, use Cloud > Force update the app or open
@@ -7,7 +7,7 @@ and progress keys. Open the updated app online once before using it without a co
 
 TOOLBAR AND THEMES
 The red header extends behind the status area. The row below it contains
-Back, the Study home button, Theme, marks, Hard save and Freeze.
+Back, the Study home button, a scroll in Sudak, Theme, marks, Hard save and Freeze.
 Tap the theme icon in the header or in a lesson to choose Light, Rain, Dark,
 Night (black) or Dusk (dark grey). Choose Auto in Cloud > Appearance to
 follow the device setting.
@@ -164,6 +164,23 @@ On the iPhone 5, display one full page at a time and hide the viewer controls.
 FRENCH
 Open French · notebook to see Bashkir alongside the French words and examples.
 The 42 lessons use the same codes and saved progress as before.
+
+SUDAK WORD LIST
+In Sudak, tap the scroll beside Theme. The list begins in Night and follows
+the order of your current cards, including any review words. The bottom tabs
+stay out of sight. You can change the theme, save or freeze as usual.
+
+Hold S (See) for five seconds to switch to H (Hide). Tap a word to leave
+a blank space. Other words stay in place. Hold H for five seconds to switch
+back to S, then tap individual spaces to reveal their words.
+
+The two triangles indicate the expected bottom edge of the floating video.
+Drag either one to match the actual video on your screen. Scroll a word to
+the marks, then tap the snowflake to lock the view.
+
+Tap the scroll again or use Back to return to your cards, previous theme
+and bottom tabs. All words are visible the next time you open the list.
+Hiding words never changes your study progress.
 
 SUDAK
 Open a video in picture-in-picture, return to Study and tap PiP on a Sudak card.
