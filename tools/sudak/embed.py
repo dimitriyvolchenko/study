@@ -14,11 +14,13 @@ SCRIPTS = ("sudak-answer-input.js", "sudak-crossword-engine.js", "sudak-glass.js
            "sudak-expertology.js", "sudak-widgets.js", "weekly-plan.js", "weekly-export.js",
            "sudak-pdf-cards.js", "sudak-pdf.js", "sudak-pdf-dialog.js",
            "weekly-checking.js", "weekly-packs.js", "weekly-habits.js", "sudak-integration.js", "study-lessons.js",
-           "new-lessons.js", "study-catalogue.js", "section-order.js", "spotlight.js", "sudak-badge.js")
+           "new-lessons.js", "study-catalogue.js", "section-order.js", "spotlight.js", "sudak-badge.js",
+           "sudak-scroll.js")
 STYLES = ("sudak-glass.css", "sudak-crossword.css", "sudak-expertology.css", "sudak-widgets.css",
           "weekly-navigation.css", "weekly-packs.css", "weekly-checking.css", "weekly-habits.css",
           "sudak-motion.css", "study-menu.css", "study-lessons.css", "sudak-badge.css", "sudak-pdf.css",
-          "toolbar.css", "rain.css", "new-lessons.css", "section-order.css", "spotlight.css")
+          "toolbar.css", "rain.css", "new-lessons.css", "section-order.css", "spotlight.css",
+          "sudak-scroll.css")
 
 
 def embed_block(html, content, start, end, anchor):
@@ -124,8 +126,9 @@ def embed_sudak(html):
                       "v036-weekday-colors-2026-12-14", "v037-sudak-pdf-2026-12-16",
                       "v038-packs-progress-2026-12-16", "v039-packs-checking-2026-12-16",
                       "v040-portrait-rain-2026-12-18", "v041-menu-review-2026-12-24",
-                      "v042-new-lessons-2026-12-24", "v043-spotlight-2026-12-24"):
-        html = html.replace(old_build, "v044-pip-fit-2026-12-27")
+                      "v042-new-lessons-2026-12-24", "v043-spotlight-2026-12-24",
+                      "v044-pip-fit-2026-12-27"):
+        html = html.replace(old_build, "v045-sudak-scroll-2026-12-30")
     for old_label in ("Study v016 · Flat files · 17.11.2026", "Study v017 · Sudak · 23.11.2026",
                       "Study v018 · Sudak · 23.11.2026", "Study v019 · Sudak · 27.11.2026",
                       "Study v020 · Sudak PiP · 29.11.2026", "Study v021 · Sudak PiP · 29.11.2026",
@@ -148,8 +151,9 @@ def embed_sudak(html):
                       "Study v040 · Portrait & Rain · 18.12.2026",
                       "Study v041 · Menu & Review · 24.12.2026",
                       "Study v042 · New Lessons · 24.12.2026",
-                      "Study v043 · Spotlight · 24.12.2026"):
-        html = html.replace(old_label, "Study v044 · PiP Fit · 27.12.2026")
+                      "Study v043 · Spotlight · 24.12.2026",
+                      "Study v044 · PiP Fit · 27.12.2026"):
+        html = html.replace(old_label, "Study v045 · Sudak Scroll · 30.12.2026")
     old = "target:String(w.target),\n  translation:v10Text"
     new = "target:String(w.target),\n  lang:(cfg.lang&&cfg.lang.code)||'',ipa:w.ipa||'',\n  translation:v10Text"
     html = html.replace(old, new)

@@ -1,7 +1,10 @@
 // Keep the existing per-profile Auto and Rain preferences. The two new
 // palettes share dark-mode semantics with every embedded lesson template.
+// The Sudak word list has its own temporary palette. A save or a profile
+// sync while reading must never replace the theme used in the other tabs.
+var sudakListTheme = null;
 function studyAppearance(){
-  return state.rain ? 'rain' : state.theme || 'auto';
+  return sudakListTheme || (state.rain ? 'rain' : state.theme || 'auto');
 }
 function isDark(){
   var theme = studyAppearance();
@@ -10,6 +13,7 @@ function isDark(){
 function applyStudyPalette(doc, theme){
   var root = doc.documentElement;
   var weather = state.rain ? 'rain' : theme;
+  if (doc === document && sudakListTheme) weather = theme = sudakListTheme;
   if (['rain','night','dusk'].includes(weather)) {
     root.dataset.theme = 'dark';
     root.dataset.weather = weather;
@@ -119,6 +123,11 @@ function applyTheme(){
   if (document.body.classList.contains('reading')) themeFrame();
 }
 function setTheme(t){
+  if (sudakListTheme) {
+    sudakListTheme = t;
+    applyTheme();
+    return;
+  }
   state.rain = t === 'rain';
   if (!state.rain) state.theme = t;
   save();

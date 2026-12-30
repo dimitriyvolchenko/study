@@ -1,9 +1,9 @@
-"""Keep the existing, per-profile reorder controls independent of the page layout."""
+"""Keep tab changes, per-profile reorder controls and saves visually stable."""
 
 
 def embed_motion(page):
     start = page.index("function isHabitsPage(hash){")
-    end = page.index("/* Study v011", start)
+    end = page.index("window.StudySudakCozy={refreshLayout:fitNotes};", start)
     html = page[start:end]
 
     def replace(old, new):
@@ -11,8 +11,53 @@ def embed_motion(page):
         if new in html:
             return
         if html.count(old) != 1:
-            raise ValueError("Unexpected Study sort markup: " + old[:65])
+            raise ValueError("Unexpected Study navigation or sort markup: " + old[:65])
         html = html.replace(old, new, 1)
+
+    # A fragment changes before its hashchange callback. Save against the
+    # rendered screen even when several tabs are tapped within one frame.
+    # On history traversal the router, not WebKit, restores the new position
+    # after showing the destination. Same-hash Packs days have their own Back.
+    replace("function saveScroll(){", """window.addEventListener("popstate",function(){
+  if(state.route !== (location.hash||"#/") && V7_ROUTES.indexOf(state.route)>=0) saveScroll();
+});
+function saveScroll(){""")
+    # WebKit resets this to "auto" on each new fragment history entry.
+    replace("function route(){\n  closePops();", """function route(){
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  closePops();""")
+    replace('state.scroll[location.hash||"#/"] = window.StudyTouchLock',
+            'state.scroll[state.route||"#/"] = window.StudyTouchLock')
+    replace("route=function(){v7BaseRoute();if(location.hash==='#/all')v7LoadGallery(false);};",
+            """route=function(event){
+ if(event && event.newURL && event.newURL!==location.href)return;
+ v7BaseRoute();if(location.hash==='#/all')v7LoadGallery(false);
+};""")
+
+    # Size the etymology controls before restoring scroll. Delaying this by
+    # 40 ms used to make each word grow by up to one button height on return.
+    # Batch the width resets, measurements and updates for long packs.
+    replace('var ya = state.scroll[h]; window.scrollTo(0, typeof ya==="number" ? ya : 0);',
+            '''window.StudySudakCozy.refreshLayout();
+    var ya = state.scroll[h]; window.scrollTo(0, typeof ya==="number" ? ya : 0);''')
+    replace(" function fitNotes(){", """ function fitNotes(){
+  clearTimeout(layoutTimer);
+  var rows=[];""")
+    replace("""   if(note.classList.contains('is-open')){note.classList.add('has-overflow');button.hidden=false;return;}
+   // Measure at full available width first. Show the control only when the note really exceeds two lines.
+   note.classList.remove('has-overflow');button.hidden=true;
+   var clipped=text.scrollHeight>text.clientHeight+2;
+   note.classList.toggle('has-overflow',clipped);button.hidden=!clipped;""",
+            """   rows.push({note:note,text:text,button:button,open:note.classList.contains('is-open')});
+  });
+  rows.forEach(function(r){
+   if(!r.open){r.note.classList.remove('has-overflow');r.button.hidden=true;}
+  });
+  rows.forEach(function(r){r.clipped=r.open||r.text.scrollHeight>r.text.clientHeight+2;});
+  rows.forEach(function(r){
+   r.note.classList.toggle('has-overflow',r.clipped);r.button.hidden=!r.clipped;""")
+    replace(" window.addEventListener('hashchange',scheduleFit);",
+            " // Routing fits newly visible notes before restoring this tab's position.")
 
     # Moving the dragged row can detach its handle and lose pointer capture.
     # Reacquire it after insertBefore so the release still commits the order,
